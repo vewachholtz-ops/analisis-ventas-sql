@@ -1,0 +1,161 @@
+sku,nombre,familia,origen,precio,margen_pct,volumen_m3,peso,estacion
+LB01,Refrigerador no frost 320 L,Línea blanca,importado,252900,21,0.85,10,pareja
+LB02,Refrigerador side by side 550 L,Línea blanca,importado,629900,20,1.55,6,pareja
+LB03,Frigobar 90 L,Línea blanca,importado,92400,23,0.28,3,verano
+LB04,Lavadora carga superior 14 kg,Línea blanca,importado,209900,21,0.55,9,pareja
+LB05,Lavadora carga frontal 10 kg,Línea blanca,importado,277300,21,0.50,8,pareja
+LB06,Secadora 8 kg,Línea blanca,importado,243600,22,0.50,4,invierno
+LB07,Lavavajillas 12 cubiertos,Línea blanca,importado,285600,22,0.45,3,pareja
+LB08,Cocina a gas 4 platos,Línea blanca,nacional,151200,24,0.42,6,pareja
+LB09,Horno empotrable,Línea blanca,importado,184800,25,0.30,4,pareja
+LB10,Encimera vitrocerámica,Línea blanca,importado,142800,26,0.10,4,pareja
+LB11,Campana extractora 60 cm,Línea blanca,importado,67100,27,0.12,2,pareja
+LB12,Microondas 20 L,Línea blanca,importado,54500,23,0.06,5,pareja
+LB13,Aire acondicionado split 12.000 BTU,Línea blanca,importado,277300,24,0.32,6,verano
+LB14,Enfriador de aire portátil,Línea blanca,importado,84000,26,0.15,3,verano
+LB15,Estufa a parafina,Línea blanca,importado,109200,25,0.14,5,invierno
+LB16,Estufa a pellet 8 kW,Línea blanca,importado,756200,23,0.55,6,invierno
+LB17,Calefactor oleoeléctrico,Línea blanca,importado,50300,27,0.07,3,invierno
+LB18,Termo eléctrico 80 L,Línea blanca,nacional,126000,25,0.24,3,invierno
+LB19,Aspiradora robot,Línea blanca,importado,134400,26,0.04,4,pareja
+LB20,Congelador horizontal 200 L,Línea blanca,importado,184800,21,0.62,4,verano
+MU01,Sofá tres cuerpos,Muebles,nacional,294000,38,1.70,9,pareja
+MU02,Sofá cama,Muebles,importado,252000,37,1.30,7,pareja
+MU03,Sillón reclinable,Muebles,importado,184800,38,0.90,6,pareja
+MU04,Cama box spring 2 plazas,Muebles,nacional,252000,36,1.20,10,pareja
+MU05,Colchón 2 plazas,Muebles,nacional,168000,37,0.55,9,pareja
+MU06,Velador 2 cajones,Muebles,nacional,37700,41,0.08,4,pareja
+MU07,Cómoda 6 cajones,Muebles,nacional,100800,39,0.18,6,pareja
+MU08,Clóset 3 puertas,Muebles,nacional,134400,38,0.22,7,pareja
+MU09,Comedor 6 sillas,Muebles,importado,336100,37,0.90,7,pareja
+MU10,Mesa de centro,Muebles,importado,58700,41,0.09,4,pareja
+MU11,Rack de TV,Muebles,nacional,84000,40,0.13,5,pareja
+MU12,Escritorio,Muebles,nacional,75500,40,0.11,5,pareja
+MU13,Silla de escritorio,Muebles,importado,67100,40,0.14,6,pareja
+MU14,Estante 5 repisas,Muebles,nacional,46100,41,0.07,4,pareja
+MU15,Zapatera,Muebles,nacional,41900,42,0.06,3,pareja
+MU16,Bergère,Muebles,importado,117600,39,0.60,4,pareja
+MU17,Litera,Muebles,nacional,151200,37,0.30,4,pareja
+MU18,Cuna convertible,Muebles,importado,126000,38,0.20,3,pareja
+MU19,Banqueta de cocina,Muebles,importado,33500,42,0.08,4,pareja
+MU20,Espejo de pie,Muebles,importado,50300,42,0.07,3,pareja
+EL01,Televisor 50 pulgadas,Electrónica,importado,193200,16,0.13,10,pareja
+EL02,Televisor 65 pulgadas,Electrónica,importado,336100,16,0.24,9,pareja
+EL03,Televisor 75 pulgadas,Electrónica,importado,504100,17,0.36,6,pareja
+EL04,Barra de sonido,Electrónica,importado,84000,22,0.04,4,regalo
+EL05,Parlante bluetooth,Electrónica,importado,41900,25,0.006,4,regalo
+EL06,Audífonos inalámbricos,Electrónica,importado,33500,27,0.002,5,regalo
+EL07,Notebook 14 pulgadas,Electrónica,importado,336100,14,0.012,8,pareja
+EL08,Notebook 16 pulgadas,Electrónica,importado,546100,14,0.016,6,pareja
+EL09,Tablet 11 pulgadas,Electrónica,importado,151200,17,0.004,5,regalo
+EL10,Smartphone 128 GB,Electrónica,importado,168000,15,0.001,8,regalo
+EL11,Smartphone 256 GB,Electrónica,importado,336100,15,0.001,7,regalo
+EL12,Reloj inteligente,Electrónica,importado,75500,23,0.001,4,regalo
+EL13,Consola de videojuegos,Electrónica,importado,378100,12,0.02,6,regalo
+EL14,Monitor 27 pulgadas,Electrónica,importado,109200,18,0.05,4,pareja
+EL15,Impresora multifunción,Electrónica,importado,67100,19,0.05,3,pareja
+EL16,Router wifi 6,Electrónica,importado,46100,24,0.006,3,pareja
+EL17,Cámara de seguridad,Electrónica,importado,29300,28,0.002,3,pareja
+EL18,Disco externo 2 TB,Electrónica,importado,54500,20,0.001,3,pareja
+EL19,Teclado y mouse,Electrónica,importado,20900,28,0.005,2,pareja
+EL20,Proyector,Electrónica,importado,126000,22,0.012,2,pareja
+HE01,Taladro percutor,Herramientas,importado,50300,33,0.012,9,pareja
+HE02,Atornillador inalámbrico,Herramientas,importado,67100,33,0.012,9,regalo
+HE03,Esmeril angular,Herramientas,importado,37700,34,0.008,6,pareja
+HE04,Sierra circular,Herramientas,importado,58700,33,0.02,6,pareja
+HE05,Caladora,Herramientas,importado,41900,34,0.01,4,pareja
+HE06,Lijadora,Herramientas,importado,33500,35,0.01,4,pareja
+HE07,Set de llaves 108 piezas,Herramientas,importado,46100,36,0.015,6,regalo
+HE08,Caja de herramientas,Herramientas,nacional,25100,38,0.04,4,pareja
+HE09,Escalera de aluminio 6 peldaños,Herramientas,nacional,41900,35,0.09,5,pareja
+HE10,Compresor 24 L,Herramientas,importado,84000,31,0.09,5,pareja
+HE11,Hidrolavadora,Herramientas,importado,75500,32,0.07,6,primavera
+HE12,Soldadora inverter,Herramientas,importado,92400,31,0.03,5,pareja
+HE13,Generador 3 kW,Herramientas,importado,252000,27,0.16,6,pareja
+HE14,Martillo,Herramientas,importado,8300,42,0.002,3,pareja
+HE15,Huincha de medir,Herramientas,importado,5000,45,0.0005,3,pareja
+HE16,Linterna recargable,Herramientas,importado,12500,40,0.001,3,pareja
+HE17,Cinta de embalaje (pack),Herramientas,nacional,7500,38,0.004,3,pareja
+HE18,Candado de seguridad,Herramientas,importado,10900,40,0.0008,3,pareja
+HE19,Set de brocas,Herramientas,importado,12500,42,0.001,3,pareja
+HE20,Guantes de trabajo,Herramientas,importado,4100,45,0.0008,2,pareja
+JA01,Juego de terraza 4 puestos,Jardín y terraza,importado,252000,34,1.10,9,verano
+JA02,Reposera,Jardín y terraza,importado,50300,37,0.16,5,verano
+JA03,Quitasol 3 m,Jardín y terraza,importado,58700,37,0.06,5,verano
+JA04,Toldo 3 x 3 m,Jardín y terraza,importado,75500,36,0.07,5,verano
+JA05,Parrilla a carbón,Jardín y terraza,nacional,67100,35,0.20,7,verano
+JA06,Parrilla a gas 3 quemadores,Jardín y terraza,importado,193200,32,0.45,7,verano
+JA07,Piscina estructural 3 m,Jardín y terraza,importado,151200,33,0.25,6,verano
+JA08,Piscina inflable,Jardín y terraza,importado,33500,38,0.04,4,verano
+JA09,Cortadora de césped eléctrica,Jardín y terraza,importado,84000,33,0.16,6,primavera
+JA10,Orilladora,Jardín y terraza,importado,37700,35,0.05,4,primavera
+JA11,Manguera 20 m,Jardín y terraza,nacional,12500,40,0.02,4,primavera
+JA12,Set de riego,Jardín y terraza,importado,16700,41,0.01,3,primavera
+JA13,Macetero grande,Jardín y terraza,nacional,15000,43,0.07,4,primavera
+JA14,Tierra de hoja 40 L,Jardín y terraza,nacional,4100,34,0.042,4,primavera
+JA15,Saco de carbón 5 kg,Jardín y terraza,nacional,5000,30,0.025,5,verano
+JA16,Cooler 45 L,Jardín y terraza,importado,33500,38,0.09,4,verano
+JA17,Carpa 4 personas,Jardín y terraza,importado,58700,36,0.04,5,verano
+JA18,Saco de dormir,Jardín y terraza,importado,25100,39,0.03,3,verano
+JA19,Luces solares (set),Jardín y terraza,importado,16700,44,0.006,3,primavera
+JA20,Hamaca,Jardín y terraza,importado,29300,41,0.02,2,verano
+PI01,Cerámica de piso 45 x 45 (caja),Pisos y pinturas,nacional,9200,30,0.073,9,pareja
+PI02,Porcelanato 60 x 60 (caja),Pisos y pinturas,importado,16700,33,0.091,9,pareja
+PI03,Piso flotante 8 mm (caja),Pisos y pinturas,importado,18400,33,0.045,10,pareja
+PI04,Piso vinílico SPC (caja),Pisos y pinturas,importado,26000,34,0.052,8,pareja
+PI05,Cerámica de muro 30 x 60 (caja),Pisos y pinturas,nacional,8900,31,0.067,6,pareja
+PI06,Adhesivo cerámico 25 kg,Pisos y pinturas,nacional,4600,28,0.076,4,pareja
+PI07,Fragüe 5 kg,Pisos y pinturas,nacional,5000,36,0.015,2,pareja
+PI08,Pintura látex 1 galón,Pisos y pinturas,nacional,16700,36,0.015,9,pareja
+PI09,Esmalte al agua 1 galón,Pisos y pinturas,nacional,19200,36,0.015,8,pareja
+PI10,Pintura exterior 4 galones,Pisos y pinturas,nacional,54500,34,0.061,7,primavera
+PI11,Barniz marino 1 galón,Pisos y pinturas,nacional,22600,37,0.014,4,primavera
+PI12,Protector para madera,Pisos y pinturas,nacional,20900,37,0.014,4,primavera
+PI13,Rodillo y bandeja (set),Pisos y pinturas,importado,8300,44,0.01,3,pareja
+PI14,Papel mural,Pisos y pinturas,importado,14200,43,0.006,3,pareja
+PI15,Alfombra bouclé (m²),Pisos y pinturas,importado,10000,37,0.02,4,pareja
+PI16,"Guardapolvo MDF 2,4 m",Pisos y pinturas,nacional,4100,38,0.008,3,pareja
+PI17,Plancha de yeso-cartón,Pisos y pinturas,nacional,6700,24,0.07,4,pareja
+PI18,Plancha de terciado 15 mm,Pisos y pinturas,nacional,26000,22,0.075,6,pareja
+PI19,Cemento 25 kg,Pisos y pinturas,nacional,3700,14,0.076,4,pareja
+PI20,Lana de vidrio (rollo),Pisos y pinturas,nacional,25100,27,0.25,4,invierno
+BA01,Sanitario con estanque,Baño y cocina,nacional,84000,31,0.19,9,pareja
+BA02,Vanitorio con lavamanos,Baño y cocina,importado,117600,35,0.17,8,pareja
+BA03,"Tina 1,5 m",Baño y cocina,nacional,100800,30,0.45,4,pareja
+BA04,Receptáculo de ducha,Baño y cocina,importado,75500,33,0.12,5,pareja
+BA05,Mampara de ducha,Baño y cocina,importado,151200,34,0.15,7,pareja
+BA06,Grifería de lavamanos,Baño y cocina,importado,25100,42,0.004,7,pareja
+BA07,Grifería de cocina,Baño y cocina,importado,33500,41,0.006,7,pareja
+BA08,Columna de ducha,Baño y cocina,importado,67100,38,0.02,6,pareja
+BA09,Lavaplatos de acero,Baño y cocina,nacional,50300,33,0.06,6,pareja
+BA10,Mueble base de cocina,Baño y cocina,nacional,92400,37,0.35,7,pareja
+BA11,Mueble mural de cocina,Baño y cocina,nacional,62900,37,0.18,6,pareja
+BA12,Cubierta de cocina,Baño y cocina,nacional,58700,35,0.12,4,pareja
+BA13,Espejo con luz,Baño y cocina,importado,58700,40,0.03,5,pareja
+BA14,Calefont 10 L,Baño y cocina,importado,151200,26,0.09,8,invierno
+BA15,Extractor de baño,Baño y cocina,importado,20900,38,0.01,3,pareja
+BA16,Accesorios de baño (set),Baño y cocina,importado,20900,45,0.008,5,pareja
+BA17,Filtro de agua,Baño y cocina,importado,29300,38,0.01,4,pareja
+BA18,Organizador de clóset,Baño y cocina,nacional,33500,41,0.05,4,pareja
+BA19,Isla de cocina,Baño y cocina,importado,176400,36,0.42,4,pareja
+BA20,Barra de apoyo,Baño y cocina,importado,12500,44,0.002,2,pareja
+ME01,Batería de cocina 8 piezas,Menaje y textil,importado,58700,41,0.06,9,regalo
+ME02,Juego de platos 20 piezas,Menaje y textil,importado,33500,43,0.03,7,pareja
+ME03,Cafetera espresso,Menaje y textil,importado,84000,34,0.03,7,regalo
+ME04,Freidora de aire 5 L,Menaje y textil,importado,50300,34,0.05,9,regalo
+ME05,"Hervidor 1,7 L",Menaje y textil,importado,16700,37,0.012,6,pareja
+ME06,Licuadora,Menaje y textil,importado,29300,36,0.02,5,pareja
+ME07,Sartén 28 cm,Menaje y textil,nacional,15000,43,0.012,6,pareja
+ME08,Organizadores (set de 3),Menaje y textil,nacional,12500,46,0.04,5,pareja
+ME09,Basurero 30 L,Menaje y textil,nacional,20900,44,0.06,4,pareja
+ME10,Termo 1 L,Menaje y textil,importado,12500,44,0.003,5,pareja
+ME11,Juego de sábanas 2 plazas,Menaje y textil,importado,25100,46,0.008,9,pareja
+ME12,Plumón 2 plazas,Menaje y textil,importado,41900,45,0.04,8,invierno
+ME13,Almohada viscoelástica,Menaje y textil,nacional,12500,47,0.02,6,pareja
+ME14,Set de toallas 4 unidades,Menaje y textil,importado,20900,46,0.012,6,pareja
+ME15,Cortina roller,Menaje y textil,nacional,25100,44,0.008,7,pareja
+ME16,Cortina blackout,Menaje y textil,importado,23400,46,0.008,6,pareja
+ME17,Alfombra 160 x 230 cm,Menaje y textil,importado,67100,43,0.05,8,pareja
+ME18,Frazada polar,Menaje y textil,importado,10900,48,0.012,5,invierno
+ME19,Quilt 2 plazas,Menaje y textil,importado,33500,45,0.025,6,invierno
+ME20,Cojín decorativo,Menaje y textil,importado,7500,50,0.012,4,pareja

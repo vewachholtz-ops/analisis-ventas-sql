@@ -1,0 +1,38 @@
+id,nombre,zona,lat,lon,m2,venta_mm,apertura
+ARI,Arica,Norte grande,-18.478,-70.321,5200,10100,2011
+IQQ,Iquique,Norte grande,-20.244,-70.140,5800,11600,2008
+CJC,Calama,Norte grande,-22.456,-68.929,5000,10200,2025-03
+ANF,Antofagasta,Norte grande,-23.650,-70.395,6800,14400,2005
+CPO,Copiapó,Norte chico,-27.367,-70.332,4600,8700,2014
+LSC,La Serena,Norte chico,-29.907,-71.254,6600,13900,2006
+OVA,Ovalle,Norte chico,-30.603,-71.200,3600,6200,2018
+SFE,San Felipe,Valparaíso,-32.750,-70.726,3800,6900,2016
+KNA,Viña del Mar,Valparaíso,-33.024,-71.540,6900,14600,2001
+QPE,Quilpué,Valparaíso,-33.047,-71.442,4500,8900,2013
+SAI,San Antonio,Valparaíso,-33.593,-71.607,3500,6400,2019
+QUI,Quilicura,Santiago,-33.367,-70.729,6000,12100,2004
+LCO,Las Condes,Santiago,-33.400,-70.555,7600,18400,1998
+EST,Estación Central,Santiago,-33.459,-70.700,6100,12900,1999
+NUN,Ñuñoa,Santiago,-33.456,-70.598,6300,13600,2002
+MAI,Maipú,Santiago,-33.510,-70.757,6900,14800,2000
+LFL,La Florida,Santiago,-33.522,-70.598,7100,15900,1999
+SBE,San Bernardo,Santiago,-33.592,-70.700,5700,11300,2009
+PTE,Puente Alto,Santiago,-33.610,-70.575,6800,14200,2007
+RCG,Rancagua,Centro sur,-34.170,-70.741,6100,12400,2003
+SFO,San Fernando,Centro sur,-34.585,-70.989,3400,5800,2017
+CUR,Curicó,Centro sur,-34.983,-71.239,4300,8200,2012
+TAL,Talca,Centro sur,-35.426,-71.655,5700,11200,2006
+LIN,Linares,Centro sur,-35.846,-71.593,3500,5900,2019
+YAI,Chillán,Biobío y Ñuble,-36.606,-72.103,5500,10800,2010
+CCP,Concepción,Biobío y Ñuble,-36.827,-73.050,7400,16900,2001
+THN,Talcahuano,Biobío y Ñuble,-36.745,-73.100,5900,11900,2008
+CNL,Coronel,Biobío y Ñuble,-37.029,-73.150,4000,7600,2025-06
+LSQ,Los Ángeles,Biobío y Ñuble,-37.469,-72.354,5400,10600,2011
+ZCO,Temuco,Sur,-38.739,-72.590,7000,15300,2004
+VRI,Villarrica,Sur,-39.285,-72.228,3800,7100,2025-10
+ZAL,Valdivia,Sur,-39.814,-73.246,5100,9800,2015
+ZOS,Osorno,Sur,-40.574,-73.133,4900,9400,2013
+PMC,Puerto Montt,Sur,-41.469,-72.942,6500,13800,2007
+WCA,Castro,Sur,-42.480,-73.762,3900,7200,2025-11
+GXQ,Coyhaique,Austral,-45.571,-72.068,3600,6300,2026-03
+PUQ,Punta Arenas,Austral,-53.163,-70.917,5200,9700,2026-04

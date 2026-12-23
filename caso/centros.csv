@@ -1,0 +1,11 @@
+id,nombre,lugar,lat,lon,arriendo_uf_m2,existente
+SCL,Santiago,Quilicura,-33.355,-70.745,0.154,1
+IQQ,Iquique,Alto Hospicio,-20.270,-70.100,0.190,0
+ANF,Antofagasta,La Negra,-23.750,-70.320,0.200,0
+LSC,La Serena,Coquimbo,-29.960,-71.300,0.160,0
+TAL,Talca,Maule Norte,-35.390,-71.620,0.140,0
+YAI,Chillán,Chillán Viejo,-36.640,-72.140,0.140,0
+CCP,Concepción,Talcahuano,-36.780,-73.060,0.155,0
+LSQ,Los Ángeles,Ruta 5 Sur,-37.450,-72.330,0.140,0
+ZCO,Temuco,Padre Las Casas,-38.780,-72.600,0.145,0
+PMC,Puerto Montt,Alto Bonito,-41.450,-72.920,0.160,0

@@ -1,0 +1,86 @@
+{
+  "nota": "Los supuestos del caso. Los que tienen fuente salen de ahí; los demás son del autor y la app deja cambiarlos. Valores de diciembre de 2026, sin IVA.",
+  "grupos": [
+    {
+      "id": "transporte",
+      "nombre": "Transporte",
+      "notas": [
+        {"texto": "Barcaza a Puerto Natales: $5,2 millones por camión, ida y vuelta, y 4,5 días contando la espera del zarpe. En abril de 2022 llevar un tráiler costaba casi $3 millones; acá van a pesos de hoy por la UF, más un tercio por la vuelta.", "url": "https://www.mundomaritimo.cl/noticias/editor/44621"},
+        {"texto": "Cruce del canal de Chacao para llegar a Castro: $98.000 por tracto y semirremolque, ida y vuelta.", "url": "https://www.redimin.cl/cruce-del-canal-de-chacao-elevara-tarifas-desde-octubre-por-aumento-de-costos-de-combustible"},
+        {"texto": "Son estimaciones la barcaza a Coyhaique ($2,3 millones y 2,6 días) y lo que cuesta de más traer un contenedor a otro puerto que San Antonio: US$60 a San Vicente, US$160 a Mejillones y US$180 a Iquique."}
+      ],
+      "supuestos": [
+        {"id": "diesel", "nombre": "Diésel", "unidad": "$/litro", "valor": 1200, "min": 850, "max": 1500, "fuente": "Precio al público de diciembre de 2026 sin IVA. En el año el litro subió unos $500.", "url": "https://www.latercera.com/pulso/noticia/diesel-en-la-costa-del-golfo-de-eeuu-cae-a-menor-precio-desde-junio-pero-no-asegura-una-baja-en-chile-antes-de-navidad/"},
+        {"id": "rendimiento", "nombre": "Rendimiento del camión", "unidad": "km/litro", "valor": 2.3, "min": 2.0, "max": 2.8, "fuente": "Semirremolque plano de 28 t. Observatorio Logístico (Steer), tabla 4.17.", "url": "https://www.observatoriologistico.cl/sites/default/files/2024-06/eaaaa88d-8a05-456d-8976-3e0e09fa60ba.pdf"},
+        {"id": "camion_km", "nombre": "Chofer, peajes, mantención y camión", "unidad": "$/km", "valor": 602, "min": 500, "max": 720, "fuente": "14,64 $/t-km por 28 t en 2019 (tabla 4.44 del mismo estudio), llevado a hoy por la UF.", "url": "https://www.observatoriologistico.cl/sites/default/files/2024-06/eaaaa88d-8a05-456d-8976-3e0e09fa60ba.pdf"},
+        {"id": "margen_transportista", "nombre": "Margen del transportista", "unidad": "%", "valor": 0.10, "min": 0.05, "max": 0.18},
+        {"id": "retorno", "nombre": "Vuelta que se paga vacía", "unidad": "%", "valor": 0.65, "min": 0.30, "max": 1.0},
+        {"id": "carga", "nombre": "Carga y descarga", "unidad": "$/viaje", "valor": 110000, "min": 70000, "max": 160000},
+        {"id": "camion_m3", "nombre": "Capacidad del camión", "unidad": "m³", "valor": 85, "min": 75, "max": 95},
+        {"id": "ocupacion", "nombre": "Ocupación del camión", "unidad": "%", "valor": 0.85, "min": 0.70, "max": 0.95, "fuente": "Promedio de las empresas entrevistadas. Observatorio Logístico (Steer), tabla 4.15.", "url": "https://www.observatoriologistico.cl/sites/default/files/2024-06/eaaaa88d-8a05-456d-8976-3e0e09fa60ba.pdf"},
+        {"id": "viajes_min", "nombre": "Viajes mínimos por tienda", "unidad": "por semana", "valor": 2, "min": 1, "max": 3},
+        {"id": "contenedor_fijo", "nombre": "Retiro y devolución del contenedor", "unidad": "$/contenedor", "valor": 210000, "min": 140000, "max": 300000},
+        {"id": "contenedor_m3", "nombre": "Carga útil del contenedor de 40 pies", "unidad": "m³", "valor": 58, "min": 50, "max": 65},
+        {"id": "dolar", "nombre": "Dólar", "unidad": "$/USD", "valor": 1014, "min": 880, "max": 1150, "fuente": "Dólar observado del 22 de diciembre de 2026. Banco Central.", "url": "https://www.bcentral.cl/inicio"}
+      ]
+    },
+    {
+      "id": "servicio",
+      "nombre": "Tiempo y servicio",
+      "supuestos": [
+        {"id": "km_dia", "nombre": "Avance de un camión", "unidad": "km/día", "valor": 620, "min": 500, "max": 750},
+        {"id": "preparacion", "nombre": "Pedido, preparación y andén", "unidad": "días", "valor": 2, "min": 1, "max": 3},
+        {"id": "cv_diario", "nombre": "Variación de la venta diaria de un producto", "unidad": "desv./media", "valor": 1.1, "min": 0.8, "max": 1.4},
+        {"id": "cv_viaje", "nombre": "Variación del tiempo de viaje", "unidad": "desv./media", "valor": 0.2, "min": 0.1, "max": 0.5},
+        {"id": "seguridad_dias", "nombre": "Stock de seguridad de hoy, igual en todas las tiendas", "unidad": "días", "valor": 3, "min": 2, "max": 5},
+        {"id": "meta_disponible", "nombre": "Meta de disponibilidad si la seguridad depende de la distancia", "unidad": "%", "valor": 0.97, "min": 0.94, "max": 0.985},
+        {"id": "disponible_cd", "nombre": "Disponibilidad en el centro de distribución", "unidad": "%", "valor": 0.935, "min": 0.90, "max": 0.97},
+        {"id": "venta_perdida", "nombre": "Quiebres que terminan en venta perdida", "unidad": "%", "valor": 0.40, "min": 0.25, "max": 0.55, "fuente": "31 % compra en otra tienda y 9 % no compra. Gruen, Corsten y Bharadwaj (2002).", "url": "https://fmi.org/newsroom/news-archive/view/2002/10/14/new-industry-study-explores-root-causes-of-global-out-of-stock-dilemma"},
+        {"id": "online", "nombre": "Parte de la venta que es online", "unidad": "%", "valor": 0.17, "min": 0.08, "max": 0.30},
+        {"id": "online_dia", "nombre": "Venta online que se gana por cada día menos de espera", "unidad": "%", "valor": 0.0145, "min": 0.0, "max": 0.025, "fuente": "Fisher, Gallino y Xu (2019): una cadena de EE. UU. con un solo centro abrió el segundo.", "url": "https://www.ama.org/research-insights/research-insight-is-faster-delivery-worth-it-for-your-firms-bottom-line/"},
+        {"id": "tienda_variable", "nombre": "Costos de tienda que suben con la venta", "unidad": "% de la venta", "valor": 0.07, "min": 0.04, "max": 0.10}
+      ]
+    },
+    {
+      "id": "centros",
+      "nombre": "Centros e inventario",
+      "notas": [
+        {"texto": "Arriendo en Santiago: 0,154 UF/m² al mes, lo que se pedía por las bodegas clase A en el segundo trimestre de 2026 según Cushman & Wakefield. En las otras ciudades va de 0,14 a 0,20 y es una estimación a partir de avisos.", "url": "https://www.agendalogistica.cl/almacenamiento-arriendo-bodegas/bodegas-logisticas-en-santiago-moderan-arriendos-y-frenan-nueva-oferta/2169130"}
+      ],
+      "supuestos": [
+        {"id": "uf", "nombre": "UF", "unidad": "$", "valor": 41606, "min": 41606, "max": 41606, "fuente": "22 de diciembre de 2026.", "url": "https://patrimore.com/herramientas/valor-de-la-uf"},
+        {"id": "gasto_comun", "nombre": "Gasto común de la bodega", "unidad": "UF/m² al mes", "valor": 0.022, "min": 0.015, "max": 0.03},
+        {"id": "m2_base", "nombre": "Andenes y oficinas por centro", "unidad": "m²", "valor": 2500, "min": 1500, "max": 4000},
+        {"id": "m3_por_m2", "nombre": "Volumen guardado por m²", "unidad": "m³/m²", "valor": 2.2, "min": 1.6, "max": 3.0},
+        {"id": "m2_por_flujo", "nombre": "Espacio de paso por m³ diario", "unidad": "m² por m³/día", "valor": 3, "min": 2, "max": 4},
+        {"id": "fijo_cd", "nombre": "Equipo y sistemas de un centro", "unidad": "MM$/año", "valor": 720, "min": 500, "max": 1000},
+        {"id": "fijo_cd_base", "nombre": "Veces ese costo en el centro de Santiago", "unidad": "veces", "valor": 2.2, "min": 1.5, "max": 3},
+        {"id": "manejo_m3", "nombre": "Recepción, picking y despacho", "unidad": "$/m³", "valor": 7600, "min": 5500, "max": 10000},
+        {"id": "recuperable", "nombre": "Arriendo que se recupera al achicar Santiago", "unidad": "%", "valor": 0.8, "min": 0.4, "max": 1.0, "fuente": "Supuesto. La vacancia de bodegas clase A en Santiago es de 0,3 %. Cushman & Wakefield, primer semestre de 2026.", "url": "https://www.agendalogistica.cl/almacenamiento-bodegas-centro-de-distribucion/santiago-enfrenta-escasez-de-bodegas-latam-amplia-oferta/2186439"},
+        {"id": "plazo_importado", "nombre": "Plazo de una importación, del pedido a la llegada", "unidad": "días", "valor": 80, "min": 60, "max": 110},
+        {"id": "plazo_nacional", "nombre": "Plazo de un proveedor nacional", "unidad": "días", "valor": 12, "min": 7, "max": 20},
+        {"id": "ciclo_importado", "nombre": "Medio ciclo entre pedidos de importación", "unidad": "días", "valor": 14, "min": 7, "max": 21},
+        {"id": "ciclo_nacional", "nombre": "Medio ciclo entre pedidos nacionales", "unidad": "días", "valor": 3.5, "min": 2, "max": 7},
+        {"id": "cv_nacional", "nombre": "Error semanal del pronóstico nacional", "unidad": "desv./media", "valor": 0.35, "min": 0.2, "max": 0.5},
+        {"id": "z_cd", "nombre": "Factor de seguridad del centro", "unidad": "desviaciones", "valor": 1.8, "min": 1.28, "max": 2.33},
+        {"id": "mantener", "nombre": "Seguros, merma y obsolescencia", "unidad": "% del inventario al año", "valor": 0.06, "min": 0.03, "max": 0.10}
+      ]
+    },
+    {
+      "id": "finanzas",
+      "nombre": "Finanzas",
+      "supuestos": [
+        {"id": "tasa", "nombre": "Tasa de descuento", "unidad": "% nominal", "valor": 0.10, "min": 0.08, "max": 0.13, "fuente": "WACC de Cencosud 10,1 %, Falabella 10,2 %, SMU 9,4 % y Ripley 9,8 %. BCI, Booklet 2026.", "url": "https://cdn3.bci.cl/uploads/bbd4d5cf-17fb-4666-a0c1-1f935f43eec4/original/Booklet_2026.pdf"},
+        {"id": "horizonte", "nombre": "Horizonte", "unidad": "años", "valor": 10, "min": 10, "max": 10},
+        {"id": "impuesto", "nombre": "Impuesto a la renta", "unidad": "%", "valor": 0.27, "min": 0.23, "max": 0.27},
+        {"id": "crecimiento", "nombre": "Crecimiento real de la venta", "unidad": "% al año", "valor": 0.02, "min": -0.01, "max": 0.05},
+        {"id": "inflacion", "nombre": "Inflación", "unidad": "% al año", "valor": 0.03, "min": 0.02, "max": 0.045, "fuente": "Meta del Banco Central.", "url": "https://www.bcentral.cl/inicio"},
+        {"id": "capex_fijo", "nombre": "Inversión fija por centro", "unidad": "UF", "valor": 11000, "min": 7000, "max": 18000},
+        {"id": "capex_m2", "nombre": "Racks, grúas y sistemas", "unidad": "UF/m²", "valor": 3.4, "min": 2.4, "max": 5.0},
+        {"id": "contingencia", "nombre": "Contingencia de la inversión", "unidad": "%", "valor": 0.10, "min": 0.0, "max": 0.30},
+        {"id": "puesta_en_marcha", "nombre": "Puesta en marcha por centro", "unidad": "MM$", "valor": 550, "min": 300, "max": 1000},
+        {"id": "rampa", "nombre": "Mejora que se alcanza el primer año", "unidad": "%", "valor": 0.7, "min": 0.4, "max": 1.0}
+      ]
+    }
+  ]
+}

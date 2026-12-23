@@ -1,0 +1,38 @@
+tienda,zona,km,nueva,venta,camiones,transporte_por_100,margen_por_100,queda_por_100,lugar
+Punta Arenas,Austral,1286,true,5010.9,172,27.19,32.41,5.22,1
+Coyhaique,Austral,1121,true,3802.2,139,17.04,32.57,15.53,2
+Arica,Norte grande,2047,false,9593.1,264,11.3,32.77,21.47,3
+Iquique,Norte grande,1766,false,10926.3,312,10.16,32.88,22.71,4
+Calama,Norte grande,1627,true,9556.2,269,9.26,32.77,23.51,5
+Castro,Sur,1205,true,6029.6,207,8.83,32.81,23.98,6
+Antofagasta,Norte grande,1345,false,13904.8,374,7.35,32.81,25.46,7
+Puerto Montt,Sur,1037,false,13162.1,380,6.18,32.87,26.69,8
+Osorno,Sur,939,false,8869.3,282,6.18,32.97,26.79,9
+Villarrica,Sur,770,true,6114.2,209,5.54,32.97,27.42,10
+Valdivia,Sur,843,false,9409.9,290,5.41,32.83,27.42,11
+Copiapó,Norte chico,787,false,8375.4,254,4.99,33.28,28.29,12
+Temuco,Sur,687,false,14746.8,431,4.24,32.8,28.56,13
+Coronel,Biobío y Ñuble,548,true,6977.9,224,3.79,33.15,29.36,14
+Los Ángeles,Biobío y Ñuble,531,false,10120.4,306,3.47,33.22,29.75,15
+Talcahuano,Biobío y Ñuble,534,false,11362.8,342,3.47,33.09,29.62,16
+Concepción,Biobío y Ñuble,522,false,16207.3,449,3.13,33.24,30.11,17
+Ovalle,Norte chico,392,false,5881.4,198,2.94,33.1,30.16,18
+La Serena,Norte chico,455,false,13233.7,370,2.79,33.12,30.33,19
+Chillán,Biobío y Ñuble,416,false,10277.4,305,2.74,33.15,30.42,20
+Linares,Centro sur,317,false,5564.8,188,2.47,33.11,30.64,21
+Talca,Centro sur,269,false,10934.8,316,1.84,33.28,31.44,22
+Curicó,Centro sur,202,false,8000.6,247,1.55,33.32,31.76,23
+San Fernando,Centro sur,153,false,5595.4,198,1.45,33.22,31.77,24
+San Antonio,Valparaíso,123,false,6209.6,216,1.22,33.58,32.37,25
+Quilpué,Valparaíso,141,false,8594.3,263,1.18,33.43,32.25,26
+Viña del Mar,Valparaíso,133,false,14133.7,403,1.05,33.39,32.33,27
+San Felipe,Valparaíso,85,false,6606.0,216,0.9,33.61,32.71,28
+Rancagua,Centro sur,101,false,12028.3,348,0.89,33.32,32.43,29
+Puente Alto,Santiago,48,false,13793.6,384,0.57,33.2,32.64,30
+San Bernardo,Santiago,35,false,10855.8,311,0.51,33.29,32.78,31
+La Florida,Santiago,36,false,15418.0,421,0.49,33.32,32.83,32
+Maipú,Santiago,33,false,14231.4,391,0.48,33.26,32.78,33
+Ñuñoa,Santiago,27,false,13142.5,367,0.45,33.28,32.83,34
+Las Condes,Santiago,30,false,17801.7,478,0.45,33.26,32.81,35
+Estación Central,Santiago,24,false,12556.2,351,0.44,33.3,32.86,36
+Quilicura,Santiago,11,false,11764.4,344,0.38,33.31,32.93,37
