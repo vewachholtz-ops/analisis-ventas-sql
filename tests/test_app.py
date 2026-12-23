@@ -1,10 +1,13 @@
-"""El caso de Casa Coigüe en un navegador de verdad: el mapa en 3D, el viaje, el puerto detenido, el diagnóstico con
-SQL, las opciones, el Excel, los supuestos, la recomendación y el teléfono. Cómo prepararlas: tests/conftest.py."""
+"""El caso de Casa Coigüe en un navegador de verdad: el mapa en 3D y sus explicaciones, el viaje, el puerto detenido, el
+diagnóstico con SQL, las opciones, el Excel, los supuestos, la recomendación y el teléfono. Cómo prepararlas:
+tests/conftest.py."""
 
 import re
 
 import openpyxl
 import pytest
+
+PORTADA = "¿Dónde conviene una segunda bodega?"
 
 
 def al_mapa(pg, url, ruta="#mapa"):
@@ -13,10 +16,13 @@ def al_mapa(pg, url, ruta="#mapa"):
     pg.get_by_role("status").filter(has_text="Levantando la cordillera").wait_for(state="hidden")
 
 
-def test_probar_la_mejor_red_cambia_el_mapa_la_frase_y_la_direccion(pagina, url):
+def titulo(pg):
+    return pg.get_by_role("heading", level=1).inner_text().replace("\n", " ").replace("\xa0", " ")
+
+
+def test_la_portada_pregunta_y_cada_ciudad_dice_por_que(pagina, url):
     al_mapa(pagina, url, "")
-    titulo = pagina.get_by_role("heading", level=1)
-    assert titulo.inner_text() == "Hoy todo sale de Santiago"
+    assert titulo(pagina) == PORTADA
     assert pagina.evaluate("mapa3d.trafico.enRuta") > 40
     # Chile quedó dibujado: hay colores de tierra, de mar y de cielo
     colores = pagina.evaluate(
@@ -29,17 +35,51 @@ def test_probar_la_mejor_red_cambia_el_mapa_la_frase_y_la_direccion(pagina, url)
     )
     assert colores > 60
 
-    pagina.get_by_role("button", name="Probar la mejor red").click()
-    assert re.search(r"Un segundo centro en Concepción\s+crea \$4\.105\smillones de valor", titulo.inner_text())
+    # antes de tocar nada ya se ve cuánto ganaría o perdería cada ciudad
+    ciudades = pagina.get_by_label("Dónde abrir")
+    assert ciudades.get_by_role("button", name=re.compile("ganaría")).count() == 4  # tres ciudades y el stock
+    assert ciudades.get_by_role("button", name=re.compile("perdería")).count() == 6
+
+    ciudades.get_by_role("button", name="Antofagasta").click()
+    assert titulo(pagina) == "En Antofagasta no conviene"
+    por_que = pagina.get_by_label("Por qué").inner_text().replace("\xa0", " ")
+    assert "4 tiendas: de Arica a Antofagasta" in por_que
+    assert "No. Cuesta $4.538 millones" in por_que
+    assert "vendieran un 31 % más" in por_que
+    cascada = pagina.get_by_label("Por qué").get_by_role("img").get_attribute("aria-label")
+    assert "Ahorra en camiones: +3.393" in cascada and "Queda cada año: 184" in cascada
+
+
+def test_de_una_ciudad_cualquiera_a_la_recomendacion(pagina, url):
+    al_mapa(pagina, url, "#mapa?red=ANF")
+    pagina.get_by_role("button", name="Ver Concepción, la que más gana").click()
+    assert titulo(pagina) == "En Concepción sí conviene"
+    assert "red=CCP" in pagina.url and "stock" not in pagina.url
+    pagina.get_by_role("button", name="Además, repartir mejor el stock").click()
+    assert titulo(pagina) == "Con las dos cosas ganaría $10.217 millones"
     assert "red=CCP" in pagina.url and "stock=1" in pagina.url
-    centro = pagina.get_by_label("Centros y tiendas").get_by_role("button", name="Concepción", exact=True)
-    assert centro.get_attribute("aria-pressed") == "true"
-    assert "Ver el caso de negocio" in pagina.get_by_label("Cifras de la red").inner_text()
 
     # la misma dirección en otra pestaña muestra la misma red
     otra = pagina.context.new_page()
     al_mapa(otra, "", pagina.url)
-    assert "Concepción" in otra.get_by_role("heading", level=1).inner_text()
+    assert titulo(otra) == titulo(pagina)
+    otra.close()
+
+    pagina.get_by_role("link", name="Leer la recomendación").click()
+    pagina.get_by_role("heading", name="Repartir el stock ahora y abrir un centro en Concepción en 2027").wait_for()
+
+
+def test_tocar_el_mapa_elige_la_ciudad(pagina, url):
+    al_mapa(pagina, url)
+    pagina.wait_for_function("document.querySelectorAll('.etiqueta.posible.visible').length === 9", timeout=60_000)
+    x, y = pagina.evaluate(
+        """() => { const signos = [...document.querySelectorAll('.etiqueta.posible.visible')]
+          const [norte] = signos.map((e) => e.getBoundingClientRect()).sort((a, b) => a.x - b.x)
+          return [norte.x + 10, norte.y + 10] }"""
+    )
+    pagina.mouse.click(x, y)
+    assert titulo(pagina) == "En Iquique no conviene"
+    assert pagina.evaluate("mapa3d.centros.abiertos.size") == 2
 
 
 def test_sin_webgl_los_numeros_siguen(navegador, url):
@@ -53,22 +93,27 @@ def test_sin_webgl_los_numeros_siguen(navegador, url):
     pg = contexto.new_page()
     pg.goto(url)
     assert "WebGL está apagado" in pg.get_by_role("alert").inner_text()
-    pg.get_by_role("button", name="Probar la mejor red").click()
-    assert "Un segundo centro en Concepción" in pg.get_by_role("heading", level=1).inner_text()
+    pg.get_by_role("button", name="Ver dónde conviene más").click()
+    assert titulo(pg) == "En Concepción sí conviene"
     contexto.close()
 
 
-def test_abrir_y_cerrar_centros_desde_la_regla(pagina, url):
+def test_se_compara_de_a_una_y_tambien_se_combinan(pagina, url):
     al_mapa(pagina, url)
-    regla = pagina.get_by_label("Centros y tiendas")
-    regla.get_by_role("button", name="Antofagasta", exact=True).click()
-    assert "red=ANF" in pagina.url
-    regla.get_by_role("button", name="Puerto Montt", exact=True).click()
-    assert "red=ANF,PMC" in pagina.url.replace("%2C", ",")
+    ciudades = pagina.get_by_label("Dónde abrir")
+    ciudades.get_by_role("button", name="Puerto Montt").click()
+    ciudades.get_by_role("button", name="Antofagasta").click()
+    assert "red=ANF" in pagina.url and "PMC" not in pagina.url
+    pagina.get_by_role("button", name="Combinar con otra").click()
+    # con Antofagasta abierta, cada cifra pasa a ser lo que sumaría o restaría
+    ciudades.get_by_role("button", name=re.compile("^Concepción: suma")).click()
+    assert "red=ANF,CCP" in pagina.url.replace("%2C", ",")
+    assert titulo(pagina) == "Con Antofagasta y Concepción, ganaría $2.881 millones"
     assert pagina.evaluate("mapa3d.centros.abiertos.size") == 3
-    regla.get_by_role("button", name="Antofagasta", exact=True).click()
-    pagina.get_by_role("button", name="Volver a hoy").click()
-    assert pagina.get_by_role("heading", level=1).inner_text() == "Hoy todo sale de Santiago"
+    pagina.get_by_role("button", name="Dejar solo Concepción").click()
+    assert titulo(pagina) == "En Concepción sí conviene"
+    pagina.get_by_role("button", name="Quitar y volver a hoy").click()
+    assert titulo(pagina) == PORTADA
 
 
 def test_el_viaje_de_un_contenedor(pagina, url):
@@ -85,13 +130,13 @@ def test_el_viaje_de_un_contenedor(pagina, url):
     # la cámara llegó a Magallanes
     assert pagina.evaluate("mapa3d.camara.vista.lat") < -52
     pagina.keyboard.press("Escape")
-    assert pagina.get_by_role("heading", level=1).inner_text() == "Hoy todo sale de Santiago"
+    assert titulo(pagina) == PORTADA
 
 
 def test_detener_san_antonio(pagina, url):
     al_mapa(pagina, url, "#mapa?red=CCP&stock=1")
     pagina.get_by_role("button", name="¿Y si se detiene San Antonio?").click()
-    panel = pagina.get_by_label("Cifras de la red")
+    panel = pagina.get_by_label("San Antonio detenido")
     panel.get_by_text("Hoy se dejan de vender").wait_for(timeout=60_000)
     hoy, nueva = (int(x.replace(".", "")) for x in re.findall(r"\$([\d.]+)\smillones", panel.inner_text())[:2])
     assert 0 < nueva < hoy
@@ -124,7 +169,7 @@ def test_las_opciones_llevan_al_mapa(pagina, url):
     filas.nth(1).get_by_role("button").click()
     pagina.wait_for_function("window.mapa3d && window.mapa3d.tiendas", timeout=120_000)
     assert "red=YAI" in pagina.url
-    assert "Chillán" in pagina.get_by_role("heading", level=1).inner_text()
+    assert "abrir en Chillán suma" in pagina.locator("main").inner_text()
 
 
 def test_el_excel_trae_el_modelo_con_formulas(pagina, url, tmp_path):

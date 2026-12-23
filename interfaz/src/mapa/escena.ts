@@ -17,9 +17,7 @@ export const TONOS = {
 /** En una pantalla ancha, Chile acostado y visto desde el mar; en una alta, de pie. */
 export function vistaInicial(aspecto: number): Vista {
   if (aspecto < 1.05) return { lon: -71, lat: -38.4, distancia: 8000, rumbo: 0, inclinacion: 68 }
-  // mientras más baja la ventana, más tapa el panel de la derecha: Chile se corre hacia la izquierda
-  const baja = Math.max(0, Math.min(1, (aspecto - 1.75) / 0.5))
-  return { lon: -69.7 - 0.6 * baja, lat: -36.9 - 3.8 * baja, distancia: 4700 * Math.max(1, 1.71 / aspecto), rumbo: 90, inclinacion: 44 }
+  return { lon: -69.7, lat: -36.9, distancia: 4700 * Math.max(1, 1.71 / aspecto), rumbo: 90, inclinacion: 44 }
 }
 
 export class Escena {
@@ -41,6 +39,8 @@ export class Escena {
   /** Cuándo llegó el relieve: desde ahí la cordillera se levanta. */
   private nace = Infinity
   private medidas = { w: 1, h: 1 }
+  /** Cuántos píxeles está corrido el mapa para que no lo tapen los paneles, y hacia dónde va. */
+  private corrido = { x: 0, y: 0, haciaX: 0, haciaY: 0 }
   /** Con la animación en pausa solo se dibuja cuando algo cambia. */
   viva = true
   /** La cámara se mueve o algo está cambiando: hay que dibujar lo más seguido posible. */
@@ -101,8 +101,38 @@ export class Escena {
     this.render.setPixelRatio(ppp)
     this.render.setSize(w, h, false)
     this.camara.camara.aspect = w / h
+    this.encuadrar()
     this.camara.aplicar()
     this.pendiente = true
+  }
+
+  /** Corre el mapa esos píxeles hacia la izquierda y hacia arriba, sin mover la cámara: es para hacerle lugar a un panel. */
+  correr(x: number, y: number, deInmediato = this.op.calma): void {
+    this.corrido.haciaX = x
+    this.corrido.haciaY = y
+    if (deInmediato) {
+      this.corrido.x = x
+      this.corrido.y = y
+      this.encuadrar()
+    }
+    this.pendiente = true
+  }
+
+  private encuadrar(): void {
+    const { w, h } = this.medidas
+    this.camara.camara.setViewOffset(w, h, this.corrido.x, this.corrido.y, w, h)
+  }
+
+  /** Avanza el corrimiento; dice si le falta. */
+  private correrse(dt: number): boolean {
+    const c = this.corrido
+    const [dx, dy] = [c.haciaX - c.x, c.haciaY - c.y]
+    if (!dx && !dy) return false
+    const k = Math.hypot(dx, dy) < 0.4 ? 1 : 1 - Math.exp(-dt * 7)
+    c.x += dx * k
+    c.y += dy * k
+    this.encuadrar()
+    return k < 1
   }
 
   /** Muestra otra red. `cambio` es el centro que se acaba de abrir o cerrar. */
@@ -146,8 +176,9 @@ export class Escena {
   }
 
   cuadro(dt: number): boolean {
+    const corre = this.correrse(dt)
     const movio = this.camara.actualizar(dt)
-    this.apurada = movio || this.pendiente
+    this.apurada = movio || corre || this.pendiente
     // mientras baja el relieve basta un cuadro, que deja listos los sombreadores
     if (!this.apurada && (!this.viva || this.nace === Infinity)) return false
     this.pendiente = false
@@ -158,7 +189,7 @@ export class Escena {
     if (this.viva) this.compartido.uTiempo.value += dt
     const kmPx = (d * 2 * Math.tan((this.camara.camara.fov * Math.PI) / 360)) / this.medidas.h
     this.terreno.actualizar(this.camara.camara, d)
-    let sigue = sube < 1 && this.nace < Infinity
+    let sigue = corre || (sube < 1 && this.nace < Infinity)
     if (this.rutas) sigue = this.rutas.actualizar(dt, this.medidas.w, this.medidas.h, kmPx) || sigue
     if (this.tiendas) sigue = this.tiendas.actualizar(dt, m) || sigue
     if (this.centros) sigue = this.centros.actualizar(dt, m) || sigue

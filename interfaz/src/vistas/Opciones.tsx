@@ -12,7 +12,7 @@ import { Boton } from '../componentes/ui'
 import { enteros, NB, numero, pct } from '../lib/formato'
 import { color } from '../lib/tema'
 import { cn } from '../lib/utiles'
-import { acomodar } from '../mapa/Enjambre'
+import { acomodar } from '../mapa/acomodar'
 import { Bloque, Cuadro, Encabezado, Siguiente, TablaAncha } from './piezas'
 
 const nombre = (o: Opcion) => (o.mascara ? lista(nombresDe(o.centros)) : 'Solo Santiago, como hoy')
@@ -44,7 +44,7 @@ export function Opciones() {
   return (
     <>
       <Encabezado titulo={titulo}>
-        Nueve ciudades posibles dan 512 combinaciones. Cada una se calcula completa: qué centro atiende a cada tienda, por qué puerto entra lo importado, cuántos metros necesita cada bodega y cuánto stock se
+        Nueve ciudades posibles dan 512 combinaciones. Cada una se calcula completa: qué centro de distribución atiende a cada tienda, por qué puerto entra lo importado, cuántos metros necesita cada bodega y cuánto stock se
         repite. Todas parten del mismo arreglo previo, el stock según la distancia, que ya deja {millones(proyectoDe(d).soloStock.van)} sin obras.
       </Encabezado>
 

@@ -1,67 +1,91 @@
-// La primera vista: Chile en 3D con la red de hoy. Se abren y cierran centros, y la frase, las cifras y las barras cambian.
-import { ChevronRight, Compass, House, Minus, Play, Plus, X } from 'lucide-react'
-import { type ReactNode, useRef, useState } from 'react'
+// La primera vista: Chile en 3D con todo saliendo de Santiago, y una pregunta: dónde conviene una segunda bodega. Abajo
+// están las ciudades con lo que ganaría o perdería cada una; al elegir una, el mapa muestra a quién atendería y el panel
+// explica para qué serviría, qué deja cada año y si alcanza a pagarse.
+import { Compass, House, Minus, Play, Plus, X } from 'lucide-react'
+import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react'
 import { CASO } from '../caso/datos'
-import { alternarCentro, cambiar, consultaDe, type Derivado, useCaso } from '../caso/estado'
+import { cambiar, type Derivado, elegidas, elegir, sumar, useCaso, valorSola } from '../caso/estado'
 import { DIA_CIERRE, type EfectoCierre, INICIO } from '../caso/estres'
 import { pedirEstres, useCalculo } from '../caso/hilo'
-import { promedio, type Resultado, type Tabla } from '../caso/modelo'
-import { dias, frase, mm, millones, millonesJustos, porciento } from '../caso/textos'
+import { mejorCiudad } from '../caso/porque'
+import { ganaria, titular } from '../caso/relato'
+import { dias, mm, millones, porciento } from '../caso/textos'
 import { Boton } from '../componentes/ui'
 import { NB, numero } from '../lib/formato'
 import { cn, useMedia } from '../lib/utiles'
-import { Enjambre } from '../mapa/Enjambre'
+import { Elegir } from '../mapa/Elegir'
 import { type Cosa, Lienzo, type Mando } from '../mapa/Lienzo'
-import { Regla } from '../mapa/Regla'
+import { PorQue } from '../mapa/PorQue'
 import { Viaje } from './Viaje'
 
 const SAN_ANTONIO = CASO.puertos.findIndex((p) => p.id === 'SAI')
+/** A qué altura de la pantalla queda la franja de Chile en la vista inicial, de 0 a 1. */
+const FRANJA = 0.57
 const igual = (a: Cosa | null, b: Cosa | null) => a?.tipo === b?.tipo && a?.i === b?.i
-
-/** Camiones que habría en ruta en un momento cualquiera: los km del año repartidos en el avance de un camión. */
-const enRuta = (r: Resultado, t: Tabla) => r.km / 365 / t.s.km_dia
 
 export function Mapa() {
   const d = useCaso()
   const mando = useRef<Mando | null>(null)
-  const [elegida, setElegida] = useState<Cosa | null>(null)
+  const [mirada, setMirada] = useState<Cosa | null>(null)
   const [sobre, setSobre] = useState<Cosa | null>(null)
   const [globo, setGlobo] = useState<[number, number] | null>(null)
   const [estado, setEstado] = useState<'cargando' | 'listo' | { error: string }>('cargando')
   const [cierre, setCierre] = useState<number | null>(null)
-  const [cerca, setCerca] = useState(false)
   const [viaje, setViaje] = useState<number | null>(null)
-  const bajo = useMedia('(min-width: 64rem) and (max-height: 800px)')
+  const actuales = elegidas(d)
+  const [quiereCombinar, setCombina] = useState(actuales.length > 1)
+  const combina = quiereCombinar && actuales.length > 0
+  const ancha = useMedia('(min-width: 64rem)')
+  // con la explicación abierta en una ventana baja no sobra ni una línea
+  const apretado = useMedia('(min-width: 64rem) and (max-height: 800px)') && actuales.length > 0
+  const sinMapa = typeof estado === 'object'
 
+  // el mapa se corre para que Chile quede al medio de lo que dejan libre el texto de arriba y el panel de abajo
+  const [todo, portada, abajo] = [useRef<HTMLDivElement>(null), useRef<HTMLElement>(null), useRef<HTMLDivElement>(null)]
+  const [sube, setSube] = useState(0)
+  useLayoutEffect(() => {
+    if (!ancha || !portada.current || !abajo.current || !todo.current) return setSube(0)
+    const medir = () => {
+      const [t, p, a] = [todo.current!, portada.current!, abajo.current!].map((x) => x.getBoundingClientRect())
+      setSube(Math.round(Math.max(-30, Math.min(280, t.height * FRANJA - (p.bottom - t.top + a.top - t.top) / 2))))
+    }
+    const o = new ResizeObserver(medir)
+    for (const x of [todo, portada, abajo]) o.observe(x.current!)
+    return () => o.disconnect()
+  }, [ancha, viaje === null])
+
+  const alElegir = (id: string) => {
+    if (combina) sumar(id)
+    else elegir(id)
+    setMirada(null)
+    // en el teléfono la lista queda más abajo que la explicación
+    if (!ancha) scrollTo({ top: 0, behavior: 'smooth' })
+  }
   const pasar = (c: Cosa | null, x = 0, y = 0) => {
     if (!igual(c, sobre)) setSobre(c)
     setGlobo(c && x ? [x, y] : null)
   }
   const tocar = (c: Cosa | null) => {
-    // tocar un lugar vacío abre el centro ahí mismo
-    if (c?.tipo === 'centro' && c.i > 0 && !d.red.centros.includes(c.i)) alternarCentro(CASO.centros[c.i].id)
-    setElegida(c)
     setGlobo(null)
-  }
-  const ir = (c: Cosa) => {
-    setElegida(c)
-    mando.current?.irA(c)
+    if (c?.tipo === 'centro' && !d.red.centros.includes(c.i)) alElegir(CASO.centros[c.i].id)
+    else setMirada(c)
   }
   const viajar = (i: number | null) => {
     if (viaje === null && i !== null) {
       // el viaje cuenta cómo es hoy
-      setElegida(null)
+      setMirada(null)
       setCierre(null)
       cambiar({ mascara: 0, stock: false })
     }
     if (i === null) mando.current?.irA(null)
     setViaje(i)
   }
+  const controles = <Controles mando={mando} />
 
   return (
-    <div className="relative lg:h-[calc(100dvh-3.5rem)] lg:min-h-[600px] lg:overflow-hidden">
-      <div className={`sticky top-14 z-0 ${typeof estado === 'object' ? 'h-44' : 'h-[56dvh] min-h-[340px]'} overflow-hidden bg-linear-to-b from-[#a9c6d3] to-[#dfeaed] lg:absolute lg:inset-0 lg:h-auto dark:from-[#060d16] dark:to-[#0c1a28]`}>
-        {typeof estado === 'object' ? (
+    <div ref={todo} className="relative lg:h-[calc(100dvh-3.5rem)] lg:min-h-[590px] lg:overflow-hidden">
+      <div className={`sticky top-14 z-0 ${sinMapa ? 'h-44' : 'h-[50dvh] min-h-[320px] md:h-[42dvh] md:min-h-[300px]'} overflow-hidden bg-linear-to-b from-[#a9c6d3] to-[#dfeaed] lg:absolute lg:inset-0 lg:h-auto dark:from-[#060d16] dark:to-[#0c1a28]`}>
+        {sinMapa ? (
           <div role="alert" className="flex h-full flex-col items-center justify-center px-8 text-center text-[15px]">
             <p>{estado.error}</p>
             <p className="text-tinta-suave">Los números de esta página y el resto del caso funcionan igual.</p>
@@ -69,14 +93,14 @@ export function Mapa() {
         ) : (
           <Lienzo
             d={d}
-            elegida={elegida}
+            elegida={mirada}
             sobre={sobre}
             alPasar={pasar}
             alTocar={tocar}
             mando={mando}
             detenido={cierre === null ? null : SAN_ANTONIO}
+            corrido={[0, sube]}
             alEstarListo={(error) => setEstado(error ? { error } : 'listo')}
-            alAcercar={setCerca}
           />
         )}
         {estado === 'cargando' && (
@@ -85,51 +109,59 @@ export function Mapa() {
           </p>
         )}
         {sobre && globo && <Globo d={d} c={sobre} en={globo} />}
-        <div hidden={typeof estado === 'object'} className="absolute right-3 bottom-3 grid gap-px overflow-hidden rounded-md border bg-linea [&[hidden]]:hidden lg:right-auto lg:bottom-[14.25rem] lg:left-5 lg:grid-cols-2 bajo:bottom-[12.9rem]">
-          {(
-            [
-              [Plus, 'Acercar', () => mando.current?.acercar(0.6)],
-              [Minus, 'Alejar', () => mando.current?.acercar(1.65)],
-              [House, 'Ver todo Chile', () => mando.current?.irA(null)],
-              [Compass, 'Girar: el norte arriba o a la izquierda', () => mando.current?.girar()],
-            ] as const
-          ).map(([Icono, texto, hacer]) => (
-            <button key={texto} type="button" title={texto} aria-label={texto} onClick={hacer} className="flex size-9 items-center justify-center bg-superficie text-tinta-suave hover:bg-hundida hover:text-tinta">
-              <Icono className="size-[18px]" aria-hidden />
-            </button>
-          ))}
-        </div>
+        {!sinMapa && <div className="absolute right-3 bottom-3 lg:hidden">{controles}</div>}
       </div>
 
-      <div className="relative z-10 flex flex-col gap-4 bg-fondo px-4 pt-5 pb-10 lg:pointer-events-none lg:absolute lg:inset-0 lg:block lg:bg-transparent lg:p-0">
+      {/* en una ventana mediana, la lista de ciudades va al lado de la explicación; en el teléfono, debajo */}
+      <div className="relative z-10 flex flex-col gap-6 bg-fondo px-4 pt-5 pb-10 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:grid-rows-[repeat(4,auto)_1fr] md:max-lg:gap-x-9 md:max-lg:px-6 lg:pointer-events-none lg:absolute lg:inset-0 lg:block lg:bg-transparent lg:p-0">
         {viaje !== null ? (
           <Viaje d={d} i={viaje} ir={viajar} mando={mando} />
         ) : (
           <>
-            <Frase d={d} cierre={cierre} setCierre={setCierre} alMejorar={() => setElegida(null)} alViajar={typeof estado === 'object' ? undefined : () => viajar(0)} conFondo={cerca} />
-            <aside
-              data-tapa
-              aria-label="Cifras de la red"
-              className="rounded-lg border bg-superficie p-4 lg:pointer-events-auto lg:absolute lg:top-5 lg:right-5 lg:max-h-[calc(100%-17rem)] lg:w-[318px] bajo:max-h-[calc(100%-15.6rem)] bajo:py-3 lg:overflow-y-auto lg:bg-panel lg:backdrop-blur-md"
-            >
-              {cierre !== null ? (
-                <Cierre d={d} duracion={cierre} setDuracion={setCierre} />
-              ) : elegida ? (
-                <Ficha d={d} c={elegida} cerrar={() => setElegida(null)} />
-              ) : (
-                <Cifras d={d} />
-              )}
-            </aside>
-            <section
-              data-tapa
-              aria-label="Centros y tiendas"
-              className="order-first rounded-lg border bg-superficie p-4 lg:pointer-events-auto lg:absolute lg:inset-x-5 lg:bottom-5 lg:flex lg:gap-7 lg:bg-panel lg:px-5 lg:pt-3.5 lg:pb-2.5 lg:backdrop-blur-md"
-            >
-              <Regla d={d} sobre={sobre} alPasar={(c) => pasar(c)} alTocar={ir} />
-              <div className="mt-4 lg:mt-0 lg:hidden lg:border-l lg:pl-7 xl:block">
-                <Enjambre d={d} alto={bajo ? 82 : 104} />
+            <Portada
+              caja={portada}
+              d={d}
+              alMejor={() => {
+                const id = mejorCiudad(d)
+                if (id) alElegir(id)
+              }}
+            />
+            {cierre !== null || mirada ? (
+              <aside
+                data-tapa
+                aria-label={cierre !== null ? 'San Antonio detenido' : 'Detalle'}
+                className="order-first rounded-lg border bg-superficie p-4 lg:pointer-events-auto lg:absolute lg:top-5 lg:right-5 lg:z-20 lg:max-h-[calc(100%-2.5rem)] lg:w-[318px] lg:overflow-y-auto lg:shadow-lg bajo:py-3"
+              >
+                {cierre !== null ? <Cierre d={d} duracion={cierre} setDuracion={setCierre} /> : mirada && <Ficha d={d} c={mirada} cerrar={() => setMirada(null)} alElegir={alElegir} />}
+              </aside>
+            ) : (
+              <div data-tapa className="order-last flex flex-wrap gap-2 lg:pointer-events-auto lg:absolute lg:top-5 lg:right-5 lg:flex-col lg:items-end">
+                {!actuales.length && !sinMapa && (
+                  <Boton className="lg:bg-panel" onClick={() => viajar(0)}>
+                    <Play aria-hidden />
+                    El viaje de un contenedor
+                  </Boton>
+                )}
+                <Boton className="lg:bg-panel" onClick={() => setCierre(14)}>
+                  ¿Y si se detiene San Antonio?
+                </Boton>
+                {apretado && !sinMapa && controles}
               </div>
-            </section>
+            )}
+            <div ref={abajo} className="flex flex-col gap-6 md:max-lg:contents lg:absolute lg:inset-x-5 lg:bottom-5 lg:gap-3">
+              {!sinMapa && !apretado && (
+                <div className="order-last flex items-end justify-between gap-4 lg:order-first">
+                  <div className="pointer-events-auto max-lg:hidden">{controles}</div>
+                  <LeyendaDias />
+                </div>
+              )}
+              <section data-tapa aria-label="Dónde abrir" className="grid gap-4 md:max-lg:contents lg:pointer-events-auto lg:rounded-lg lg:border lg:bg-panel lg:px-5 lg:pt-3.5 lg:pb-3 lg:backdrop-blur-md bajo:gap-3 bajo:pt-3">
+                {/* con el puerto detenido se mira otra cosa: cuánto aguanta cada red */}
+                {cierre !== null && <p className="text-[15px] font-semibold">Toca otra ciudad y mira cuánto aguanta esa red con San Antonio detenido.</p>}
+                {actuales.length > 0 && cierre === null && <PorQue d={d} combina={combina} setCombina={setCombina} alElegir={alElegir} />}
+                <Elegir className="md:max-lg:col-start-2 md:max-lg:row-start-1 md:max-lg:row-end-[-1]" d={d} combina={combina} conBarras={!actuales.length && cierre === null} sobre={sobre} alPasar={(c) => pasar(c)} alElegir={alElegir} alSeparar={() => setCombina(false)} />
+              </section>
+            </div>
           </>
         )}
       </div>
@@ -137,149 +169,73 @@ export function Mapa() {
   )
 }
 
-// ---------------------------------------------------------------- la frase
+// ---------------------------------------------------------------- la pregunta, o la respuesta de lo que se eligió
 
-function Frase({
+function Portada({
+  caja,
   d,
-  cierre,
-  setCierre,
-  alMejorar,
-  alViajar,
-  conFondo,
+  alMejor,
 }: {
+  caja: RefObject<HTMLElement | null>
   d: Derivado
-  cierre: number | null
-  setCierre: (n: number | null) => void
-  alMejorar: () => void
-  /** Sin mapa no hay viaje que mostrar. */
-  alViajar?: () => void
-  /** Si el relieve pasa por detrás, la frase necesita un fondo para leerse. */
-  conFondo: boolean
+  alMejor: () => void
 }) {
-  const f = frase(d)
-  const enMejor = d.stock && d.mascara === d.mejorConStock.mascara
-  const enHoy = !d.stock && d.mascara === 0
+  const t = titular(d)
+  const hayMejor = mejorCiudad(d) !== null
   return (
-    <section data-tapa className="order-first lg:absolute lg:top-5 lg:left-5 lg:max-w-[39.5rem]" aria-live="polite">
-      <div className={cn('transition-colors duration-300 lg:w-fit lg:rounded-lg lg:px-2 lg:pt-1 lg:pb-1.5', conFondo && 'lg:bg-panel lg:px-4 lg:pt-3 lg:pb-3 lg:backdrop-blur-md')}>
-        <h1 className="letrero text-[2.1rem] sm:text-[2.5rem] lg:text-[2.75rem] bajo:text-[2.4rem]">{f.titulo}</h1>
-        <p className="mt-2.5 max-w-[52ch] text-[16.5px] leading-snug text-tinta-suave lg:text-tinta bajo:mt-1.5">{f.detalle}</p>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 lg:pointer-events-auto lg:pl-2">
-        {!enMejor && (
-          <Boton
-            variante="vial"
-            onClick={() => {
-              alMejorar()
-              cambiar({ mascara: d.mejorConStock.mascara, stock: true })
-            }}
-          >
-            Probar la mejor red
-          </Boton>
-        )}
-        {!enHoy && (
-          <Boton
-            className="lg:bg-panel"
-            onClick={() => {
-              alMejorar()
-              cambiar({ mascara: 0, stock: false })
-            }}
-          >
-            Volver a hoy
-          </Boton>
-        )}
-        <Boton className="lg:bg-panel" aria-pressed={cierre !== null} onClick={() => setCierre(cierre === null ? 14 : null)}>
-          {cierre === null ? '¿Y si se detiene San Antonio?' : 'Reabrir San Antonio'}
-        </Boton>
-        {enHoy && alViajar && (
-          <Boton className="lg:bg-panel" onClick={alViajar}>
-            <Play aria-hidden />
-            El viaje de un contenedor
+    <section ref={caja} data-tapa className="lg:absolute lg:top-5 lg:left-5 lg:max-w-[min(44rem,calc(100%-19rem))]" aria-live="polite">
+      <div className="lg:w-fit lg:rounded-lg lg:bg-panel lg:px-5 lg:pt-3.5 lg:pb-4 lg:backdrop-blur-md bajo:pt-2.5 bajo:pb-3">
+        <h1 className="letrero text-[2.1rem] sm:text-[2.5rem] lg:text-[2.6rem] bajo:text-[2.3rem]">{t.titulo}</h1>
+        <p className="mt-2 max-w-[56ch] text-[16.5px] leading-snug bajo:mt-1.5">{t.detalle}</p>
+        {t.invita && <p className="mt-2 max-w-[56ch] text-[16.5px] leading-snug font-semibold bajo:mt-1.5">{t.invita}</p>}
+        {t.invita && hayMejor && (
+          <Boton variante="vial" className="mt-3 lg:pointer-events-auto bajo:mt-2.5" onClick={alMejor}>
+            Ver dónde conviene más
           </Boton>
         )}
       </div>
-      <label className="mt-2 flex min-h-9 w-fit lg:ml-2 cursor-pointer items-center gap-2.5 rounded-md text-[15px] lg:pointer-events-auto lg:border lg:bg-panel lg:px-3">
-        <input type="checkbox" role="switch" checked={d.stock} onChange={(e) => cambiar({ stock: e.target.checked })} className="peer sr-only" />
-        <span
-          aria-hidden
-          className="relative h-5 w-9 shrink-0 rounded-full border border-[var(--tinta-tenue)] bg-superficie transition-colors peer-checked:border-tinta peer-checked:bg-vial peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-acento after:absolute after:top-[2px] after:left-[2px] after:size-3.5 after:rounded-full after:bg-[var(--tinta-tenue)] after:transition-transform peer-checked:after:translate-x-4 peer-checked:after:bg-[#10242c]"
-        />
-        Cada tienda guarda stock según lo que demora su camión
-      </label>
     </section>
   )
 }
 
-// ---------------------------------------------------------------- hoy y con esta red
-
-export function filasCifras(d: Derivado): { nombre: string; hoy: number; red: number; ver: (x: number) => string; menosEsMejor: boolean }[] {
-  const { hoy, red } = d
-  const parte = (r: Resultado) => r.logistica / r.ventas
-  return [
-    { nombre: 'Logística, % de la venta', hoy: parte(hoy), red: parte(red), ver: (x) => porciento(x, 2), menosEsMejor: true },
-    { nombre: 'Días para reponer', hoy: promedio(hoy, 'diasEntrega'), red: promedio(red, 'diasEntrega'), ver: (x) => numero(x, 1), menosEsMejor: true },
-    { nombre: 'Productos disponibles', hoy: promedio(hoy, 'disponibilidad'), red: promedio(red, 'disponibilidad'), ver: (x) => porciento(x, 1), menosEsMejor: false },
-    { nombre: 'Venta perdida, MM$', hoy: hoy.ventaPerdida, red: red.ventaPerdida, ver: (x) => mm(x), menosEsMejor: true },
-    { nombre: 'Inventario, MM$', hoy: hoy.inventario, red: red.inventario, ver: (x) => mm(x), menosEsMejor: true },
-    { nombre: 'Camiones en ruta', hoy: enRuta(hoy, d.tablaHoy), red: enRuta(red, d.tabla), ver: (x) => numero(x), menosEsMejor: true },
-  ]
+function LeyendaDias() {
+  return (
+    <div className="text-[13.5px] text-tinta-suave lg:rounded-md lg:border lg:bg-panel lg:px-3 lg:py-1.5 lg:backdrop-blur-md" data-tapa>
+      <p className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+        <span className="text-tinta">Cada barra del mapa es una tienda, y su alto, lo que demora su pedido:</span>
+        {['menos de 2,6 días', 'hasta 3,6', 'hasta 5', 'más de 5'].map((x, i) => (
+          <span key={x} className="flex items-center gap-1.5 whitespace-nowrap">
+            <span className="size-2.5 rounded-[2px]" style={{ background: `var(--d${i + 1})` }} aria-hidden />
+            {x}
+          </span>
+        ))}
+      </p>
+    </div>
+  )
 }
 
-function Cifras({ d }: { d: Derivado }) {
-  const cambio = d.mascara !== 0 || d.stock
-  const e = d.total
+function Controles({ mando }: { mando: RefObject<Mando | null> }) {
   return (
-    <>
-      <table className="cifras w-full text-[14.5px]">
-        <thead>
-          <tr className="text-[13px] text-tinta-tenue">
-            <th className="pb-1 text-left font-normal">Un año de Casa Coigüe</th>
-            <th className="pb-1 text-right font-normal">Hoy</th>
-            {cambio && <th className="pb-1 pl-3 text-right font-medium text-tinta">Esta red</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {filasCifras(d).map((f) => {
-            const [a, b] = [f.ver(f.hoy), f.ver(f.red)]
-            const mejor = a === b ? null : f.red < f.hoy === f.menosEsMejor
-            return (
-              <tr key={f.nombre} className="border-t">
-                <th className="py-1 pr-2 text-left font-normal text-tinta-suave">{f.nombre}</th>
-                <td className={cn('py-1 text-right whitespace-nowrap', cambio ? 'text-tinta-tenue' : 'font-semibold')}>{a}</td>
-                {cambio && <td className={cn('py-1 pl-3 text-right font-semibold whitespace-nowrap', mejor === false && 'text-baya', mejor && 'text-acento')}>{b}</td>}
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      {cambio ? (
-        <div className="mt-2 border-t-2 border-tinta pt-2">
-          <p className="flex items-baseline justify-between gap-3">
-            <span className="text-[14.5px] text-tinta-suave">Valor de todo el cambio</span>
-            <span className={cn('cifras text-[17px] font-semibold', e.van < 0 && 'text-baya')}>{millonesJustos(e.van)}</span>
-          </p>
-          {d.stock && d.mascara !== 0 && (
-            <p className="mt-0.5 text-[13.5px] leading-snug text-tinta-suave">
-              {millones(d.soloStock.van)} del stock y {millones(d.centros.van)} {d.red.centros.length === 2 ? 'del centro nuevo' : 'de los centros nuevos'}
-            </p>
-          )}
-          <a href={`#negocio${consultaDe(d)}`} className="mt-1 inline-flex items-center gap-0.5 text-[14.5px] font-medium text-acento hover:underline">
-            Ver el caso de negocio
-            <ChevronRight className="size-4" aria-hidden />
-          </a>
-        </div>
-      ) : (
-        <p className="mt-3 border-t pt-2.5 text-[13.5px] leading-snug text-tinta-suave bajo:hidden">
-          Casa Coigüe es una cadena inventada de {CASO.tiendas.length} tiendas para el hogar. Las distancias, los puertos y el diésel son reales, y cada supuesto dice de dónde sale.
-        </p>
-      )}
-    </>
+    <div data-tapa className="grid gap-px overflow-hidden rounded-md border bg-linea lg:grid-cols-4 bajo:grid-cols-4">
+      {(
+        [
+          [Plus, 'Acercar', () => mando.current?.acercar(0.6)],
+          [Minus, 'Alejar', () => mando.current?.acercar(1.65)],
+          [House, 'Ver todo Chile', () => mando.current?.irA(null)],
+          [Compass, 'Girar: el norte arriba o a la izquierda', () => mando.current?.girar()],
+        ] as const
+      ).map(([Icono, texto, hacer]) => (
+        <button key={texto} type="button" title={texto} aria-label={texto} onClick={hacer} className="flex size-9 items-center justify-center bg-superficie text-tinta-suave hover:bg-hundida hover:text-tinta">
+          <Icono className="size-[18px]" aria-hidden />
+        </button>
+      ))}
+    </div>
   )
 }
 
 // ---------------------------------------------------------------- la ficha de una tienda, un centro o un puerto
 
-function Ficha({ d, c, cerrar }: { d: Derivado; c: Cosa; cerrar: () => void }) {
+function Ficha({ d, c, cerrar, alElegir }: { d: Derivado; c: Cosa; cerrar: () => void; alElegir: (id: string) => void }) {
   const filas: [string, string, string?][] = []
   let titulo = ''
   let bajada = ''
@@ -288,7 +244,7 @@ function Ficha({ d, c, cerrar }: { d: Derivado; c: Cosa; cerrar: () => void }) {
     const t = CASO.tiendas[c.i]
     const [h, r] = [d.hoy.tiendas[c.i], d.red.tiendas[c.i]]
     titulo = t.nombre
-    bajada = `${numero(t.m2)}${NB}m² de tienda. La abastece el centro de ${CASO.centros[r.centro].nombre}, a ${numero(r.km)}${NB}km${t.barcaza ? ' y un tramo en barcaza' : ''}.`
+    bajada = `${numero(t.m2)}${NB}m² de tienda. La abastece la bodega de ${CASO.centros[r.centro].nombre}, a ${numero(r.km)}${NB}km${t.barcaza ? ' y un tramo en barcaza' : ''}.`
     filas.push(
       ['Días para reponer', numero(h.diasEntrega, 1), numero(r.diasEntrega, 1)],
       ['Camiones por semana', numero(h.viajesSemana, 1), numero(r.viajesSemana, 1)],
@@ -301,7 +257,7 @@ function Ficha({ d, c, cerrar }: { d: Derivado; c: Cosa; cerrar: () => void }) {
   } else if (c.tipo === 'centro') {
     const q = CASO.centros[c.i]
     const k = d.red.centros.indexOf(c.i)
-    titulo = c.i ? `Centro ${q.nombre}` : 'Centro Santiago'
+    titulo = `Bodega ${q.nombre}`
     const suyas = d.red.tiendas.filter((t) => t.centro === c.i)
     if (k >= 0) {
       const puerto = CASO.puertos[d.tabla.puerto[c.i]]
@@ -313,15 +269,11 @@ function Ficha({ d, c, cerrar }: { d: Derivado; c: Cosa; cerrar: () => void }) {
         ['Distancia a su puerto', `${numero(q.kmPuerto[d.tabla.puerto[c.i]])}${NB}km`],
         ['Venta que atiende, MM$', mm(suyas.reduce((a, t) => a + t.venta, 0))],
       )
-    } else {
-      bajada = `En ${q.lugar}. Bodega a ${numero(q.arriendo, 3)}${NB}UF/m² al mes.`
-      const solo = d.opciones[d.mascara | (1 << (c.i - 1))].evaluacion.van - d.centros.van
-      filas.push([solo >= 0 ? 'Sumarlo crea' : 'Sumarlo destruye', millones(Math.abs(solo))])
     }
-    if (c.i)
+    if (c.i && k >= 0)
       accion = (
-        <Boton variante={k >= 0 ? 'contorno' : 'vial'} className="mt-3" onClick={() => alternarCentro(q.id)}>
-          {k >= 0 ? 'Cerrar este centro' : 'Abrir un centro acá'}
+        <Boton className="mt-3" onClick={() => alElegir(q.id)}>
+          Quitar esta bodega
         </Boton>
       )
   } else {
@@ -370,7 +322,7 @@ function Ficha({ d, c, cerrar }: { d: Derivado; c: Cosa; cerrar: () => void }) {
 
 // ---------------------------------------------------------------- el puerto detenido
 
-function Cierre({ d, duracion, setDuracion }: { d: Derivado; duracion: number; setDuracion: (n: number) => void }) {
+function Cierre({ d, duracion, setDuracion }: { d: Derivado; duracion: number; setDuracion: (n: number | null) => void }) {
   const esHoy = d.mascara === 0 && !d.stock
   const { valor: listo, error } = useCalculo(pedirEstres, {
     supuestos: d.supuestos,
@@ -380,7 +332,12 @@ function Cierre({ d, duracion, setDuracion }: { d: Derivado; duracion: number; s
   })
   return (
     <>
-      <h2 className="letrero text-[1.65rem]">San Antonio detenido</h2>
+      <div className="flex items-start gap-2">
+        <h2 className="letrero text-[1.65rem]">San Antonio detenido</h2>
+        <button type="button" onClick={() => setDuracion(null)} aria-label="Reabrir San Antonio" title="Reabrir San Antonio" className="-mt-1 -mr-1.5 ml-auto flex size-8 shrink-0 items-center justify-center rounded-md text-tinta-suave hover:bg-hundida">
+          <X className="size-[18px]" aria-hidden />
+        </button>
+      </div>
       <div className="mt-2 flex items-center gap-2 text-[14.5px]">
         <span className="text-tinta-suave">Durante</span>
         <div role="radiogroup" aria-label="Días detenido" className="flex overflow-hidden rounded-md border">
@@ -495,9 +452,11 @@ function Globo({ d, c, en: [x, y] }: { d: Derivado; c: Cosa; en: [number, number
     titulo = CASO.tiendas[c.i].nombre
     texto = r.diasEntrega < h.diasEntrega - 0.05 ? `Se repone en ${dias(r.diasEntrega)}; hoy, en ${numero(h.diasEntrega, 1)}` : `Se repone en ${dias(r.diasEntrega)}`
   } else if (c.tipo === 'centro') {
-    titulo = `Centro ${CASO.centros[c.i].nombre}`
+    const abierta = d.red.centros.includes(c.i)
+    titulo = `${abierta ? 'Bodega ' : ''}${CASO.centros[c.i].nombre}`
     const n = d.red.tiendas.filter((t) => t.centro === c.i).length
-    texto = d.red.centros.includes(c.i) ? `Abastece ${n} ${n === 1 ? 'tienda' : 'tiendas'}` : 'Toca para abrir un centro acá'
+    const sola = ganaria(valorSola(d, CASO.centros[c.i].id))
+    texto = abierta ? `Atiende ${n} ${n === 1 ? 'tienda' : 'tiendas'}` : `Una bodega acá ${sola}. Toca para ver por qué.`
   } else {
     titulo = `Puerto ${CASO.puertos[c.i].nombre}`
     texto = d.red.centros.some((q) => d.tabla.puerto[q] === c.i) ? 'Por acá entran importaciones' : 'Con esta red no se usa'

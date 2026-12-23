@@ -101,18 +101,25 @@ export class Caminos {
     return { puntos, mar }
   }
 
-  /** Camiones por semana en cada tramo; el signo dice hacia dónde van. */
-  flujos(tabla: Tabla, red: Resultado): Float32Array {
+  /** Camiones por semana en cada tramo (el signo dice hacia dónde van), y qué tramos se destacan: los que usan los centros
+   * nuevos o, si no hay, todos. */
+  flujos(tabla: Tabla, red: Resultado): { flujos: Float32Array; tonos: Float32Array } {
     const { caso, s } = tabla
     const f = new Float32Array(this.tramos.length)
-    const sumar = (camino: Camino, n: number) => {
-      for (const [t, sentido] of camino) f[t] += n * sentido
+    const [nuevos, todos] = [new Float32Array(this.tramos.length), new Float32Array(this.tramos.length)]
+    const sumar = (centro: number, camino: Camino, n: number) => {
+      for (const [t, sentido] of camino) {
+        f[t] += n * sentido
+        todos[t] += n
+        if (centro) nuevos[t] += n
+      }
     }
-    for (const t of red.tiendas) sumar(this.entre(`C:${caso.centros[t.centro].id}`, caso.tiendas[t.tienda].id), t.viajesSemana)
+    for (const t of red.tiendas) sumar(t.centro, this.entre(`C:${caso.centros[t.centro].id}`, caso.tiendas[t.tienda].id), t.viajesSemana)
     red.centros.forEach((c, i) => {
       const importado = red.tiendas.reduce((a, t) => a + (t.centro === c ? caso.tiendas[t.tienda].volumen * caso.tiendas[t.tienda].importado : 0), 0)
-      if (red.volumen[i] > 0) sumar(this.entre(`P:${caso.puertos[tabla.puerto[c]].id}`, `C:${caso.centros[c].id}`), importado / s.contenedor_m3 / 52)
+      if (red.volumen[i] > 0) sumar(c, this.entre(`P:${caso.puertos[tabla.puerto[c]].id}`, `C:${caso.centros[c].id}`), importado / s.contenedor_m3 / 52)
     })
-    return f
+    const hayNuevos = red.centros.length > 1
+    return { flujos: f, tonos: nuevos.map((n, i) => (!hayNuevos || n > todos[i] / 2 ? 1 : 0)) }
   }
 }

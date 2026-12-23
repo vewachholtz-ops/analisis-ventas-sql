@@ -1,8 +1,5 @@
-// Las cifras del caso escritas para leerse, y la frase que resume la red que se está mirando.
+// Las cifras del caso escritas para leerse.
 import { NB, numero } from '../lib/formato'
-import { CASO, nombresDe } from './datos'
-import type { Derivado } from './estado'
-import { promedio } from './modelo'
 
 const signo = (n: number, texto: string) => (n < 0 ? `−${texto}` : texto)
 
@@ -26,39 +23,4 @@ export const anios = (x: number) => `${numero(x, 1)}${NB}años`
 /** «Iquique, Antofagasta y Concepción» */
 export function lista(nombres: string[]): string {
   return nombres.length < 2 ? (nombres[0] ?? '') : `${nombres.slice(0, -1).join(', ')}${/^h?i[^aeo]/i.test(nombres[nombres.length - 1]) ? ' e ' : ' y '}${nombres[nombres.length - 1]}`
-}
-
-const NUMEROS = ['cero', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve']
-
-/** La frase: qué pasa con esta red, en palabras de directorio. */
-export function frase(d: Derivado): { titulo: string; detalle: string } {
-  const nuevos = nombresDe(d.red.centros)
-  const n = nuevos.length
-  const donde = lista(nuevos)
-  if (!n && !d.stock) {
-    const peor = d.hoy.tiendas.reduce((a, b) => (b.diasEntrega > a.diasEntrega ? b : a))
-    const vacios = 1 - promedio(d.hoy, 'disponibilidad')
-    return {
-      titulo: 'Hoy todo sale de Santiago',
-      detalle: `Reponer ${CASO.tiendas[peor.tienda].nombre} toma ${dias(peor.diasEntrega)}, a cada tienda le falta en promedio el ${porciento(vacios, 0)} de sus productos y mover la mercadería cuesta ${millones(d.hoy.logistica)} al año. ¿Conviene un segundo centro? Toca una ciudad y mira qué cambia.`,
-    }
-  }
-  if (!n) {
-    const t = d.total
-    return {
-      titulo: `Sin abrir nada, ${t.mejoraAnual > 0 ? `se ganan ${millones(t.mejoraAnual)} más al año` : `se pierden ${millones(-t.mejoraAnual)} al año`}`,
-      detalle: `Basta con que cada tienda guarde stock según lo que demora su camión: más en Arica y Punta Arenas, menos en Maipú. Pide ${millones(t.capitalTrabajo)} más de inventario y ninguna obra.`,
-    }
-  }
-  const e = d.centros
-  const cual = n === 1 ? `Un segundo centro en ${donde}` : `Abrir ${NUMEROS[n]} centros (${donde})`
-  const verbo = n === 1 ? (e.van > 0 ? 'crea' : 'destruye') : e.van > 0 ? 'crea' : 'destruye'
-  const plazo = e.recuperacion ? `se recupera en ${anios(e.recuperacion)}` : 'no se recupera en diez años'
-  return {
-    titulo: `${cual} ${verbo} ${millones(Math.abs(e.van))} de valor`,
-    detalle:
-      e.mejoraAnual > 0
-        ? `Deja ${millones(e.mejoraAnual)} más al año. Hay que poner ${millones(e.inversion + e.puestaEnMarcha + Math.max(0, e.capitalTrabajo))} entre obra, puesta en marcha e inventario, y eso ${plazo}.`
-        : `Lo que ahorra en camiones no paga el arriendo, la gente y el inventario repetido: cuesta ${millones(-e.mejoraAnual)} más al año.`,
-  }
 }

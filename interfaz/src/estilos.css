@@ -191,8 +191,31 @@
   color: #10242c;
   text-shadow: none;
 }
-.etiqueta.de-centro.posible {
-  background: rgb(255 255 255 / 0.92);
+.etiqueta.de-centro small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+.etiqueta.de-centro.base {
+  background: #10242c;
+  color: #fff;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
+}
+/* una ciudad donde podría ir otra bodega */
+.etiqueta.posible {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #10242c;
+  border-radius: 5px;
+  background: #fff;
+  color: #10242c;
+  font-size: 19px;
+  line-height: 15px;
+  text-align: center;
+  text-shadow: none;
+}
+.etiqueta.posible.elegida {
+  background: #ffb800;
 }
 .etiqueta.de-puerto {
   font-weight: 500;
@@ -258,6 +281,16 @@
   to {
     clip-path: inset(0 0 0 0);
     transform: none;
+  }
+}
+
+/* las barras de la cascada salen una tras otra, desde donde quedó la anterior */
+.crece {
+  animation: crece 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes crece {
+  from {
+    scale: 1 0;
   }
 }
 

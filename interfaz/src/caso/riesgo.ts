@@ -54,12 +54,12 @@ export function umbral(s: Supuestos, id: string, mascara: number, stock: boolean
 }
 
 /** Dónde cambia de signo una función, partiendo de un punto y mirando hacia cada extremo; null si no cambia. */
-function cruce(f: (v: number) => number, desde: number, extremos: number[]): number | null {
+export function cruce(f: (v: number) => number, desde: number, extremos: number[], pasos = 40): number | null {
   const aqui = f(desde) > 0
   for (const extremo of extremos) {
     if (f(extremo) > 0 === aqui) continue
     let [a, b] = [desde, extremo]
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < pasos; i++) {
       const m = (a + b) / 2
       if (f(m) > 0 === aqui) a = m
       else b = m

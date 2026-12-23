@@ -32,6 +32,9 @@ export interface Derivado extends Estado {
   tablaStock: Tabla
   opcionesStock: Opcion[]
   mejorConStock: Opcion
+  /** Las 512 redes con el stock de hoy, y lo que vale repartirlo según la distancia sin abrir nada. */
+  opcionesHoy: Opcion[]
+  mejoraStock: Evaluacion
 }
 
 function leer(): Estado {
@@ -64,8 +67,8 @@ function derivar(e: Estado): Derivado {
   const opcionesStock = guardado.conStock
   const opciones = e.stock ? opcionesStock : guardado.parejo
   const elegida = opciones[e.mascara]
-  const base = evaluar(tabla, [0])
-  const soloStock = valorizar(tabla, hoy, base)
+  const mejoraStock = valorizar(tablaStock, hoy, evaluar(tablaStock, [0]))
+  const soloStock = e.stock ? mejoraStock : valorizar(tablaHoy, hoy, hoy)
   const mejorDe = (o: Opcion[]) => o.reduce((a, b) => (b.evaluacion.van > a.evaluacion.van + 1e-6 ? b : a))
   return {
     ...e,
@@ -81,6 +84,8 @@ function derivar(e: Estado): Derivado {
     tablaStock,
     opcionesStock,
     mejorConStock: mejorDe(opcionesStock),
+    opcionesHoy: guardado.parejo,
+    mejoraStock,
     cambiados: Object.keys(s).filter((k) => s[k] !== SUPUESTOS[k]),
   }
 }
@@ -105,7 +110,35 @@ export function cambiar(parte: Partial<Estado>): void {
   oyentes.forEach((o) => o())
 }
 
-export const alternarCentro = (id: string) => cambiar({ mascara: estado.mascara ^ (1 << CANDIDATOS.indexOf(id)) })
+/** Lo que se puede elegir en el mapa: una ciudad, por su id, o repartir mejor el stock. */
+export const STOCK = 'stock'
+const bit = (id: string) => 1 << CANDIDATOS.indexOf(id)
+
+export const elegidas = (e: Estado): string[] => [...CANDIDATOS.filter((id) => e.mascara & bit(id)), ...(e.stock ? [STOCK] : [])]
+
+/** Deja elegida solo esa cosa; si ya lo estaba, se vuelve a la empresa de hoy. */
+export function elegir(id: string): void {
+  const actuales = elegidas(estado)
+  if (actuales.length === 1 && actuales[0] === id) return cambiar({ mascara: 0, stock: false })
+  cambiar({ mascara: id === STOCK ? 0 : bit(id), stock: id === STOCK })
+}
+
+/** La suma a lo que ya está elegido, o la quita si ya estaba. */
+export const sumar = (id: string) => cambiar(id === STOCK ? { stock: !estado.stock } : { mascara: estado.mascara ^ bit(id) })
+
+/** Cuánto vale esa combinación contra la empresa de hoy: su VAN, en MM$. */
+export const valorDe = (d: Derivado, mascara: number, stock: boolean): number =>
+  stock ? d.mejoraStock.van + d.opcionesStock[mascara].evaluacion.van : d.opcionesHoy[mascara].evaluacion.van
+
+/** Lo que esa cosa suma o resta a lo demás que está elegido. */
+export function aporte(d: Derivado, id: string): number {
+  if (id === STOCK) return valorDe(d, d.mascara, true) - valorDe(d, d.mascara, false)
+  const sin = d.mascara & ~bit(id)
+  return valorDe(d, sin | bit(id), d.stock) - valorDe(d, sin, d.stock)
+}
+
+/** Lo que valdría esa cosa sola. */
+export const valorSola = (d: Derivado, id: string): number => (id === STOCK ? d.mejoraStock.van : valorDe(d, bit(id), false))
 export const ponerSupuesto = (id: string, valor: number) => cambiar({ supuestos: { ...estado.supuestos, [id]: valor } })
 
 // si alguien pega otra dirección o usa «atrás», manda lo que diga la dirección
@@ -116,6 +149,9 @@ addEventListener('hashchange', () => {
   estado = derivar(nuevo)
   oyentes.forEach((o) => o())
 })
+
+/** El estado de este momento, fuera de React. */
+export const leerCaso = (): Derivado => estado
 
 export function useCaso(): Derivado {
   return useSyncExternalStore(

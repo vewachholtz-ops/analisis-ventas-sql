@@ -35,8 +35,8 @@ export function Lienzo({
   alTocar,
   mando,
   detenido,
+  corrido,
   alEstarListo,
-  alAcercar,
 }: {
   d: Derivado
   elegida: Cosa | null
@@ -47,9 +47,9 @@ export function Lienzo({
   mando: RefObject<Mando | null>
   /** El puerto detenido, si hay. */
   detenido: number | null
+  /** Píxeles que hay que correr el mapa hacia la izquierda y hacia arriba para que no lo tapen los paneles. */
+  corrido: [number, number]
   alEstarListo: (error?: string) => void
-  /** Avisa si el relieve pasa a llenar la pantalla o vuelve a verse el cielo. */
-  alAcercar: (cerca: boolean) => void
 }) {
   const lienzo = useRef<HTMLCanvasElement>(null)
   const capa = useRef<HTMLDivElement>(null)
@@ -58,9 +58,9 @@ export function Lienzo({
   const [, version] = useTema()
   const [lista, setLista] = useState(false)
   const anterior = useRef<number[] | null>(null)
-  const ultimos = useRef({ alPasar, alTocar, alEstarListo, alAcercar })
+  const ultimos = useRef({ alPasar, alTocar, alEstarListo })
   useLayoutEffect(() => {
-    ultimos.current = { alPasar, alTocar, alEstarListo, alAcercar }
+    ultimos.current = { alPasar, alTocar, alEstarListo }
   })
 
   useEffect(() => {
@@ -97,11 +97,10 @@ export function Lienzo({
       p.copy(q).project(e.camara.camara)
       return [((p.x + 1) / 2) * caja.clientWidth, ((1 - p.y) / 2) * caja.clientHeight, p.z < 1 && miraACamara(q, e.camara.camara.position)]
     }
-    let cerca = false
     let tapas: Caja[] = []
     let medidas = 0
     e.alDibujar = () => {
-      const { distancia, inclinacion } = e.camara.vista
+      const { distancia } = e.camara.vista
       if (performance.now() - medidas > 400) {
         medidas = performance.now()
         const m = c.getBoundingClientRect()
@@ -111,8 +110,6 @@ export function Lienzo({
         })
       }
       ets.mover(proyectar, caja.clientWidth, caja.clientHeight, distancia, tapas)
-      const ahora = distancia < 3600 || inclinacion > 56
-      if (ahora !== cerca) ultimos.current.alAcercar((cerca = ahora))
     }
 
     // ---- el mouse: qué hay cerca del cursor
@@ -242,15 +239,21 @@ export function Lienzo({
     escena.current?.tema(document.documentElement.classList.contains('dark'))
   }, [version, lista])
 
-  // la red: si cambió un solo centro, la onda sale de ahí; la primera vez sale de Santiago
+  // la red: la onda sale del centro que se abrió, o del que se cerró; la primera vez sale de Santiago
   useEffect(() => {
     const e = escena.current
     if (!e || !lista) return
     const antes = anterior.current
-    const cambio = antes && [...antes.filter((c) => !d.red.centros.includes(c)), ...d.red.centros.filter((c) => !antes.includes(c))]
+    const cambio = antes && [...d.red.centros.filter((c) => !antes.includes(c)), ...antes.filter((c) => !d.red.centros.includes(c))]
     e.poner(d.tabla, d.red, antes === null ? 0 : cambio?.length ? cambio[0] : null)
     anterior.current = d.red.centros
   }, [d.tabla, d.red, lista])
+
+  // al abrirse, de una vez; después, el mapa se corre con el panel
+  const [aLaIzquierda, haciaArriba] = corrido
+  useEffect(() => {
+    escena.current?.correr(aLaIzquierda, haciaArriba, anterior.current === null || undefined)
+  }, [aLaIzquierda, haciaArriba, lista])
 
   useEffect(() => {
     const e = escena.current
@@ -272,14 +275,23 @@ export function Lienzo({
     const nombres: Etiqueta[] = []
     CASO.centros.forEach((c, i) => {
       const suya = r?.tipo === 'centro' && r.i === i
-      if (!abiertos.has(i) && !suya) return
+      const en = () => e.centros!.anclas[i].pos
+      if (!abiertos.has(i)) {
+        // donde podría ir otra: un signo más que se puede tocar
+        nombres.push({ id: `centro-${i}`, texto: '+', clase: `posible${suya ? ' elegida' : ''}`, prioridad: suya ? -2 : 1, en, fila: true })
+        return
+      }
+      const n = d.red.tiendas.filter((t) => t.centro === i).length
       nombres.push({
         id: `centro-${i}`,
-        texto: i ? `Centro ${c.nombre}` : 'Centro Santiago',
-        clase: abiertos.has(i) ? 'de-centro' : 'de-centro posible',
-        prioridad: suya ? -2 : 0,
-        en: () => e.centros!.anclas[i].pos,
-        corre: [0, 32],
+        texto: `Bodega ${c.nombre}`,
+        nota: i ? (n ? `atiende ${n} ${n === 1 ? 'tienda' : 'tiendas'}` : 'quedaría vacía') : undefined,
+        clase: i || abiertos.size === 1 ? 'de-centro' : 'de-centro base',
+        // la nueva manda; la de Santiago va corrida al norte, porque al lado está el signo de Talca
+        prioridad: suya ? -2 : i ? -1 : 0,
+        en,
+        corre: i ? [0, 48] : [-14, 32],
+        otros: i ? [[0, 66]] : [[-70, 32]],
       })
     })
     CASO.tiendas.forEach((t, i) => {
@@ -302,7 +314,7 @@ export function Lienzo({
         clase: detenido === i ? 'de-puerto detenido' : 'de-puerto',
         prioridad: detenido === i ? -1 : suyo ? -2 : 40 + i,
         en: () => e.centros!.puertos[i].pos,
-        corre: [0, i === d.tabla.puerto[0] ? 58 : 34],
+        corre: [detenido === i ? -66 : 0, i === d.tabla.puerto[0] ? 58 : 34],
         hasta: suyo || detenido === i ? undefined : 1700,
       })
     })
@@ -315,7 +327,7 @@ export function Lienzo({
       <canvas
         ref={lienzo}
         tabIndex={0}
-        aria-label="Mapa en 3D de Chile con las tiendas, los centros de distribución, los puertos y las rutas. Con las flechas se mueve; con más y menos se acerca y se aleja."
+        aria-label="Mapa en 3D de Chile con las tiendas, las bodegas, los puertos y las rutas. Con las flechas se mueve; con más y menos se acerca y se aleja."
         className={`block size-full cursor-grab touch-none outline-none transition-opacity duration-700 active:cursor-grabbing motion-reduce:transition-none ${lista ? '' : 'opacity-0'}`}
       />
       <div ref={capa} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" />

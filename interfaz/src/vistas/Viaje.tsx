@@ -99,7 +99,7 @@ export function Viaje({ d, i, ir, mando }: { d: Derivado; i: number; ir: (i: num
     <section
       data-tapa
       aria-label="El viaje de un contenedor"
-      className="rounded-lg border bg-superficie p-5 lg:pointer-events-auto lg:absolute lg:bottom-8 lg:left-1/2 lg:w-[41rem] lg:-translate-x-1/2 lg:bg-panel lg:px-7 lg:py-5 lg:backdrop-blur-md"
+      className="rounded-lg border bg-superficie p-5 md:max-lg:col-span-2 lg:pointer-events-auto lg:absolute lg:bottom-8 lg:left-1/2 lg:w-[41rem] lg:-translate-x-1/2 lg:bg-panel lg:px-7 lg:py-5 lg:backdrop-blur-md"
     >
       <div className="flex items-start gap-3">
         <div aria-live="polite" className="min-h-[11rem] flex-1 sm:min-h-[5.6rem]">
