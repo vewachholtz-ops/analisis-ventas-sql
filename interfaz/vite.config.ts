@@ -8,7 +8,7 @@ import { defineConfig, type Plugin } from 'vite'
 // ../resultados entran a la página al construirla, así que la página muestra siempre lo mismo que el repo.
 
 /** Deja en dist/licencias.txt la licencia de cada paquete que termina dentro de la página (React, DuckDB-WASM,
- * Observable Plot, CodeMirror, las tipografías): la licencia MIT pide incluir el aviso en las copias. */
+ * three.js, Observable Plot, CodeMirror, las tipografías): la licencia MIT pide incluir el aviso en las copias. */
 function licencias(): Plugin {
   return {
     name: 'licencias',
@@ -23,7 +23,7 @@ function licencias(): Plugin {
         const nombre = resto[0].startsWith('@') ? `${resto[0]}/${resto[1]}` : resto[0]
         paquetes.set(nombre, join(ruta.slice(0, i), 'node_modules', nombre))
       }
-      for (const fuente of ['@fontsource-variable/schibsted-grotesk', '@fontsource-variable/jetbrains-mono', '@duckdb/duckdb-wasm'])
+      for (const fuente of ['@fontsource/barlow', '@fontsource/barlow-condensed', '@fontsource-variable/jetbrains-mono', '@duckdb/duckdb-wasm'])
         paquetes.set(fuente, join(process.cwd(), 'node_modules', fuente))
       const partes = [...paquetes.entries()]
         .sort(([a], [b]) => a.localeCompare(b))

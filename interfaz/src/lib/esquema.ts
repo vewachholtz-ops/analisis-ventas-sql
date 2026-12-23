@@ -57,4 +57,40 @@ export const VISTAS: Vista[] = [
 ]
 
 /** Para el autocompletado del editor: vista → columnas. */
-export const ESQUEMA: Record<string, string[]> = Object.fromEntries(VISTAS.map((v) => [v.nombre, v.columnas.map(([c]) => c)]))
+/** Las tablas del caso de Casa Coigüe (src/mostrador/base.py). */
+export const TABLAS_CASO: Vista[] = [
+  {
+    nombre: 'ventas',
+    descripcion: 'Una fila por semana, tienda y producto: lo que se vendió, los días que faltó y el stock al cierre. 576.960 filas.',
+    columnas: [['semana', 'DATE'], ['tienda_id', 'VARCHAR'], ['sku', 'VARCHAR'], ['unidades', 'INTEGER'], ['precio', 'INTEGER'], ['dias_sin_stock', 'INTEGER'], ['stock', 'INTEGER']],
+  },
+  {
+    nombre: 'tiendas',
+    descripcion: 'Las 37 tiendas, con sus km al centro de Santiago y los días que demora reponerlas.',
+    columnas: [['tienda_id', 'VARCHAR'], ['tienda', 'VARCHAR'], ['zona', 'VARCHAR'], ['m2', 'INTEGER'], ['apertura', 'DATE'], ['km', 'INTEGER'], ['dias_entrega', 'DOUBLE']],
+  },
+  {
+    nombre: 'productos',
+    descripcion: 'Los 160 productos, con su costo en pesos y los m³ que ocupa una unidad.',
+    columnas: [['sku', 'VARCHAR'], ['producto', 'VARCHAR'], ['familia', 'VARCHAR'], ['origen', 'VARCHAR'], ['costo', 'INTEGER'], ['m3', 'DOUBLE']],
+  },
+  {
+    nombre: 'despachos',
+    descripcion: 'Los camiones que salieron cada día del centro a cada tienda.',
+    columnas: [['fecha', 'DATE'], ['tienda_id', 'VARCHAR'], ['camiones', 'INTEGER'], ['m3', 'DOUBLE'], ['km', 'INTEGER'], ['costo', 'DOUBLE']],
+  },
+  {
+    nombre: 'contenedores',
+    descripcion: 'Las importaciones que salieron del puerto y los días que esperaron ahí.',
+    columnas: [['fecha', 'DATE'], ['puerto', 'VARCHAR'], ['familia', 'VARCHAR'], ['contenedores', 'DOUBLE'], ['dias_en_puerto', 'INTEGER'], ['costo', 'DOUBLE']],
+  },
+  {
+    nombre: 'resultados',
+    descripcion: 'El estado de resultados por semana, en millones de pesos. Los costos son negativos.',
+    columnas: [['semana', 'DATE'], ['cuenta', 'VARCHAR'], ['monto', 'DOUBLE']],
+  },
+]
+
+/** Lo que sugiere el editor al escribir. */
+export const ESQUEMA: Record<string, string[]> = {}
+for (const v of [...VISTAS, ...TABLAS_CASO]) ESQUEMA[v.nombre] = [...new Set([...(ESQUEMA[v.nombre] ?? []), ...v.columnas.map(([c]) => c)])]

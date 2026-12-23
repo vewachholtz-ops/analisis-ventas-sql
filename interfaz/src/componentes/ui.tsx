@@ -3,12 +3,13 @@ import { cn } from '../lib/utiles'
 
 const VARIANTES = {
   principal: 'bg-acento text-sobre-acento hover:bg-acento-hondo border border-transparent',
+  vial: 'bg-vial text-sobre-vial hover:brightness-95 border border-transparent font-semibold',
   contorno: 'bg-superficie text-tinta border border-linea hover:bg-hundida',
   fantasma: 'bg-transparent text-tinta-suave hover:bg-hundida hover:text-tinta border border-transparent',
 }
 const TAMANOS = {
-  sm: 'h-8 px-3 text-[13px] gap-1.5',
-  md: 'h-9 px-3.5 text-sm gap-2',
+  sm: 'h-8 px-3 text-[14px] gap-1.5',
+  md: 'h-9 px-3.5 text-[15px] gap-2',
   icono: 'h-8 w-8 p-0 justify-center',
 }
 

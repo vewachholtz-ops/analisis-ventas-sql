@@ -73,7 +73,7 @@ export function MisVentas() {
 
   return (
     <div className="pt-2 pb-16">
-      <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.02em]">Usar mis ventas</h1>
+      <h1 className="letrero text-[2.6rem]">Analizar mis ventas</h1>
       <p className="mt-2 max-w-[62ch] text-[1.02rem] text-tinta-suave">
         Carga el ejemplo de una papelería chilena o abre un CSV o Excel propio. El análisis se hace en tu navegador.
       </p>

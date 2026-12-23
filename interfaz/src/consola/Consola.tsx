@@ -1,5 +1,5 @@
-// La consola: un editor de SQL sobre las mismas vistas del informe, con DuckDB corriendo en el navegador. Los datos
-// no salen de la página: se bajan una vez y las consultas se resuelven en este computador.
+// La consola: un editor de SQL con DuckDB corriendo en el navegador, sobre los datos del caso o sobre las ventas del caso
+// británico (o las propias). Nada sale de la página: los datos se bajan una vez y las consultas se resuelven acá.
 import { csvFormat } from 'd3-dsv'
 import { BarChart3, ChevronRight, CircleAlert, Download, Link2, Play, Table2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -7,31 +7,34 @@ import { Editor } from '../componentes/EditorSql'
 import { Grafico } from '../componentes/Grafico'
 import { type Columna, Tabla } from '../componentes/Tabla'
 import { Boton } from '../componentes/ui'
-import { abrir, correr, filasDe, useEstadoDuckDB, useFuente } from '../lib/duckdb'
-import { VISTAS } from '../lib/esquema'
+import { abrir, abrirCaso, type Base, correr, filasDe, useEstadoDuckDB, useFuente } from '../lib/duckdb'
+import { TABLAS_CASO, VISTAS } from '../lib/esquema'
 import { enteros, segundos } from '../lib/formato'
 import { cn } from '../lib/utiles'
-import { EJEMPLOS } from './ejemplos'
+import { EJEMPLOS, EJEMPLOS_CASO } from './ejemplos'
 import { dibujar, forma } from './graficoAuto'
 
-const BORRADOR = 'mostrador.consulta'
+const BORRADOR: Record<Base, string> = { ventas: 'mostrador.consulta', caso: 'mostrador.consulta.caso' }
 const VISIBLES = 200
 /** Columnas que son identificadores: se muestran tal cual, sin separador de miles. */
-const IDENTIFICADORES = /^(cliente|factura|codigo|hora|ranking|r|f|m|anio|ano)$/i
+const IDENTIFICADORES = /^(cliente|factura|codigo|hora|ranking|r|f|m|anio|ano|sku)$/i
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
 type Salida = Awaited<ReturnType<typeof correr>>
 
-function borrador(): string | null {
+function borrador(base: Base): string | null {
   try {
-    return localStorage.getItem(BORRADOR)
+    return localStorage.getItem(BORRADOR[base])
   } catch {
     return null
   }
 }
 
-export function Consola({ sqlInicial }: { sqlInicial?: string }) {
-  const [texto, setTexto] = useState(() => sqlInicial ?? borrador() ?? EJEMPLOS[0].sql)
+const partida = (base: Base) => borrador(base) ?? (base === 'caso' ? EJEMPLOS_CASO : EJEMPLOS)[0].sql
+
+export function Consola({ sqlInicial, baseInicial }: { sqlInicial?: string; baseInicial: Base }) {
+  const [base, setBase] = useState<Base>(baseInicial)
+  const [texto, setTexto] = useState(() => sqlInicial ?? partida(baseInicial))
   const [salida, setSalida] = useState<Salida | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [corriendo, setCorriendo] = useState(false)
@@ -41,24 +44,33 @@ export function Consola({ sqlInicial }: { sqlInicial?: string }) {
 
   // la consola es para correr SQL: DuckDB empieza a cargar apenas se abre
   useEffect(() => {
-    abrir().catch(() => {})
-  }, [])
+    ;(base === 'caso' ? abrirCaso() : abrir()).catch(() => {})
+  }, [base])
   useEffect(() => {
-    if (sqlInicial) setTexto(sqlInicial)
-  }, [sqlInicial])
+    if (!sqlInicial) return
+    setBase(baseInicial)
+    setTexto(sqlInicial)
+  }, [sqlInicial, baseInicial])
   useEffect(() => {
     try {
-      localStorage.setItem(BORRADOR, texto)
+      localStorage.setItem(BORRADOR[base], texto)
     } catch {
       /* sin almacenamiento, no se guarda el borrador */
     }
-  }, [texto])
+  }, [base, texto])
+  const cambiarBase = (b: Base) => {
+    if (b === base) return
+    setBase(b)
+    setTexto(partida(b))
+    setSalida(null)
+    setError(null)
+  }
 
   const ejecutar = useCallback(async () => {
     setCorriendo(true)
     setError(null)
     try {
-      const r = await correr(texto, VISIBLES)
+      const r = await correr(texto, VISIBLES, base)
       setSalida(r)
       setVista((v) => (v === 'grafico' && !forma(r.columnas.map((c) => c.nombre), r.filas) ? 'tabla' : v))
     } catch (e) {
@@ -66,10 +78,10 @@ export function Consola({ sqlInicial }: { sqlInicial?: string }) {
     } finally {
       setCorriendo(false)
     }
-  }, [texto])
+  }, [base, texto])
 
   const compartir = async () => {
-    const url = `${location.origin}${location.pathname}#consola?sql=${encodeURIComponent(texto.trim())}`
+    const url = `${location.origin}${location.pathname}#consola?${base === 'caso' ? 'base=caso&' : ''}sql=${encodeURIComponent(texto.trim())}`
     history.replaceState(null, '', url)
     try {
       await navigator.clipboard.writeText(url)
@@ -104,13 +116,29 @@ export function Consola({ sqlInicial }: { sqlInicial?: string }) {
 
   return (
     <div className="pt-2 pb-16">
-      <h1 className="text-[2rem] leading-tight font-semibold tracking-[-0.02em]">Consola SQL</h1>
-      <p className="mt-2 max-w-[62ch] text-[1.02rem] text-tinta-suave">
-        Las mismas vistas que usa el informe, en DuckDB dentro de tu navegador: los datos se bajan una vez y las consultas no salen de
-        este computador.
-      </p>
-      <EstadoCarga />
-      {fuente.tipo === 'mios' && (
+      <h1 className="letrero text-[2.6rem]">Consola SQL</h1>
+      <p className="mt-2 max-w-[62ch] text-[1.05rem] text-tinta-suave">DuckDB dentro de tu navegador: los datos se bajan una vez y las consultas no salen de este computador.</p>
+      <div role="radiogroup" aria-label="Sobre qué datos" className="mt-5 inline-flex max-w-full flex-wrap overflow-hidden rounded-md border">
+        {(
+          [
+            ['caso', 'Casa Coigüe, el caso DEMO'],
+            ['ventas', fuente.tipo === 'mios' ? 'Mis ventas' : 'Ventas reales del Reino Unido'],
+          ] as const
+        ).map(([k, s]) => (
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={base === k}
+            onClick={() => cambiarBase(k)}
+            className={cn('h-9 border-r px-4 text-[15px] last:border-0', base === k ? 'bg-tinta font-semibold text-fondo' : 'bg-superficie hover:bg-hundida')}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+      <EstadoCarga base={base} />
+      {base === 'ventas' && fuente.tipo === 'mios' && (
         <p className="mt-3 max-w-[62ch] rounded-md bg-acento-tinte px-3 py-2 text-[13.5px] text-tinta">
           Las vistas tienen tus datos ({fuente.config.archivo}): <span className="font-mono">crudo</span> es tu archivo tal cual, con todas las columnas como texto, y{' '}
           <span className="font-mono">lineas</span>, <span className="font-mono">ventas</span>, <span className="font-mono">cancelaciones</span> y{' '}
@@ -121,7 +149,7 @@ export function Consola({ sqlInicial }: { sqlInicial?: string }) {
       <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1fr)_15.5rem]">
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap gap-1.5" aria-label="Ejemplos">
-            {EJEMPLOS.filter((e) => fuente.tipo === 'ejemplo' || !e.soloEjemplo).map((e) => (
+            {(base === 'caso' ? EJEMPLOS_CASO : EJEMPLOS.filter((e) => fuente.tipo === 'ejemplo' || !e.soloEjemplo)).map((e) => (
               <button
                 key={e.titulo}
                 onClick={() => setTexto(e.sql)}
@@ -210,12 +238,12 @@ export function Consola({ sqlInicial }: { sqlInicial?: string }) {
 
         <aside aria-labelledby="vistas-titulo" className="xl:pt-11">
           <h2 id="vistas-titulo" className="text-[15px] font-semibold">
-            Vistas
+            {base === 'caso' ? 'Tablas' : 'Vistas'}
           </h2>
           <p className="mt-1 mb-3 text-[13px] text-tinta-tenue">Toca una para ver sus columnas.</p>
           <ul className="space-y-1">
-            {VISTAS.map((v) => (
-              <li key={v.nombre}>
+            {(base === 'caso' ? TABLAS_CASO : VISTAS).map((v) => (
+              <li key={`${base}-${v.nombre}`}>
                 <details className="group rounded-md">
                   <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1.5 hover:bg-hundida [&::-webkit-details-marker]:hidden">
                     <ChevronRight className="size-3.5 text-tinta-tenue transition-transform group-open:rotate-90" aria-hidden />
@@ -242,7 +270,7 @@ export function Consola({ sqlInicial }: { sqlInicial?: string }) {
   )
 }
 
-function EstadoCarga() {
+function EstadoCarga({ base }: { base: Base }) {
   const e = useEstadoDuckDB()
   if (e.fase === 'lista') return null
   if (e.fase === 'error')
@@ -257,7 +285,7 @@ function EstadoCarga() {
     <div className="mt-4 max-w-sm" role="status">
       <p className="text-[13px] text-tinta-suave">
         {e.paso}
-        {e.avance !== undefined && ` (${Math.round(e.avance * 100)} % de 5,9 MB)`}
+        {e.avance !== undefined && ` (${Math.round(e.avance * 100)} % de ${base === 'caso' ? '1,4' : '5,9'} MB)`}
       </p>
       <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-hundida">
         <div

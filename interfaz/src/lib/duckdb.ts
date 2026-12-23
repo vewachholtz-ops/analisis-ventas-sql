@@ -1,6 +1,7 @@
-// SQL en el navegador: DuckDB-WASM con los datos crudos (5,9 MB en formato Arrow comprimido). Se carga una sola vez,
-// cuando alguien corre la primera consulta o abre la consola, y crea las mismas vistas que sql/00_limpieza.sql.
-// Arrow y no Parquet: DuckDB-WASM lee Arrow sin extensiones, así que la página no depende de bajar nada más.
+// SQL en el navegador: DuckDB-WASM. Se carga una sola vez, cuando alguien corre la primera consulta o abre la consola, y
+// guarda dos bases que se bajan por separado: la del caso (1,4 MB, en el esquema «caso») y las ventas del caso británico
+// (5,9 MB), con las mismas vistas que sql/00_limpieza.sql. Arrow y no Parquet: DuckDB-WASM lee Arrow sin extensiones, así
+// que la página no depende de bajar nada más.
 // solo los tipos: el código de DuckDB-WASM (y Arrow) se baja recién cuando hace falta
 import type * as duckdb from '@duckdb/duckdb-wasm'
 import { useSyncExternalStore } from 'react'
@@ -50,10 +51,10 @@ async function paquetes(): Promise<duckdb.DuckDBBundles> {
 }
 
 /** Baja los datos mostrando cuánto lleva y los descomprime (el navegador sabe descomprimir gzip). */
-async function bajar(url: string, avisar: (avance: number) => void): Promise<Uint8Array> {
+async function bajar(url: string, peso: number, avisar: (avance: number) => void): Promise<Uint8Array> {
   const r = await fetch(url)
   if (!r.ok || !r.body) throw new Error(`No pude bajar los datos (${r.status}).`)
-  const total = Number(r.headers.get('content-length')) || 5_930_000
+  const total = Number(r.headers.get('content-length')) || peso
   const lector = r.body.getReader()
   const partes: Uint8Array[] = []
   let llevo = 0
@@ -64,45 +65,96 @@ async function bajar(url: string, avisar: (avance: number) => void): Promise<Uin
     llevo += value.length
     avisar(Math.min(1, llevo / total))
   }
-  const comprimido = new Blob(partes as BlobPart[]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const todo = new Blob(partes as BlobPart[])
+  // algunos servidores ya lo entregan descomprimido
+  const [a, b] = new Uint8Array(await todo.slice(0, 2).arrayBuffer())
+  if (a !== 0x1f || b !== 0x8b) return new Uint8Array(await todo.arrayBuffer())
+  const comprimido = todo.stream().pipeThrough(new DecompressionStream('gzip'))
   return new Uint8Array(await new Response(comprimido).arrayBuffer())
 }
 
+let motor: Promise<duckdb.AsyncDuckDB> | null = null
 let conexion: Promise<duckdb.AsyncDuckDBConnection> | null = null
+let conexionCaso: Promise<duckdb.AsyncDuckDBConnection> | null = null
 let baseDatos: duckdb.AsyncDuckDB | null = null
 
+/** Echa a andar DuckDB, todavía sin datos. */
+function encender(): Promise<duckdb.AsyncDuckDB> {
+  motor ??= (async () => {
+    publicar({ fase: 'cargando', paso: 'Cargando DuckDB' })
+    const duckdb = await import('@duckdb/duckdb-wasm')
+    const paquete = await duckdb.selectBundle(await paquetes())
+    const url = URL.createObjectURL(new Blob([`importScripts("${new URL(paquete.mainWorker!, location.href)}");`], { type: 'text/javascript' }))
+    const trabajador = new Worker(url)
+    const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), trabajador)
+    await db.instantiate(new URL(paquete.mainModule, location.href).toString(), paquete.pthreadWorker)
+    URL.revokeObjectURL(url)
+    // los enteros grandes y los decimales llegan como números de JavaScript; las fechas, como Date
+    await db.open({ query: { castBigIntToDouble: true, castDecimalToDouble: true, castTimestampToDate: true } })
+    return db
+  })()
+  motor.catch(() => (motor = null))
+  return motor
+}
+
+/** Abre una conexión y le pone sus datos; si algo falla, se puede volver a intentar. */
+async function conectar(preparar: (db: duckdb.AsyncDuckDB, con: duckdb.AsyncDuckDBConnection) => Promise<void>, alFallar: () => void) {
+  try {
+    const db = await encender()
+    const con = await db.connect()
+    await preparar(db, con)
+    publicar({ fase: 'lista', version: await db.getVersion() })
+    return con
+  } catch (error) {
+    alFallar()
+    publicar({ fase: 'error', mensaje: (error as Error).message })
+    throw error
+  }
+}
+
+/** Las ventas del caso británico, y lo que se cargue en «Analizar mis ventas». */
 export function abrir(): Promise<duckdb.AsyncDuckDBConnection> {
-  if (conexion) return conexion
-  conexion = (async () => {
-    try {
-      publicar({ fase: 'cargando', paso: 'Cargando DuckDB' })
-      const duckdb = await import('@duckdb/duckdb-wasm')
-      const paquete = await duckdb.selectBundle(await paquetes())
-      const url = URL.createObjectURL(new Blob([`importScripts("${new URL(paquete.mainWorker!, location.href)}");`], { type: 'text/javascript' }))
-      const trabajador = new Worker(url)
-      const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), trabajador)
-      await db.instantiate(new URL(paquete.mainModule, location.href).toString(), paquete.pthreadWorker)
-      URL.revokeObjectURL(url)
-      // los enteros grandes y los decimales llegan como números de JavaScript; las fechas, como Date
-      await db.open({ query: { castBigIntToDouble: true, castDecimalToDouble: true, castTimestampToDate: true } })
+  conexion ??= conectar(
+    async (db, con) => {
       publicar({ fase: 'cargando', paso: 'Bajando los datos', avance: 0 })
-      const datos = await bajar(new URL('datos/online_retail_ii.arrow.gz', location.href).toString(), (avance) =>
+      const datos = await bajar(new URL('datos/online_retail_ii.arrow.gz', location.href).toString(), 5_930_000, (avance) =>
         publicar({ fase: 'cargando', paso: 'Bajando los datos', avance }),
       )
       publicar({ fase: 'cargando', paso: 'Preparando las vistas' })
-      const con = await db.connect()
       await con.insertArrowFromIPCStream(datos, { name: 'online_retail_ii', create: true })
       baseDatos = db
       await vistas(con)
-      publicar({ fase: 'lista', version: await db.getVersion() })
-      return con
-    } catch (error) {
-      conexion = null
-      publicar({ fase: 'error', mensaje: (error as Error).message })
-      throw error
-    }
-  })()
+    },
+    () => (conexion = null),
+  )
   return conexion
+}
+
+/** Las tablas del caso. Vienen todas en un archivo: el nombre, el largo y los datos de cada una (ver base.py). */
+export function abrirCaso(): Promise<duckdb.AsyncDuckDBConnection> {
+  conexionCaso ??= conectar(
+    async (_, con) => {
+      publicar({ fase: 'cargando', paso: 'Bajando los datos', avance: 0 })
+      const datos = await bajar(new URL('datos/caso.arrow.gz', location.href).toString(), 1_400_000, (avance) =>
+        publicar({ fase: 'cargando', paso: 'Bajando los datos', avance }),
+      )
+      publicar({ fase: 'cargando', paso: 'Armando las tablas' })
+      await con.query('CREATE SCHEMA IF NOT EXISTS caso')
+      await con.query('USE caso')
+      const vista = new DataView(datos.buffer, datos.byteOffset, datos.byteLength)
+      let i = 0
+      while (i < datos.byteLength) {
+        const n = vista.getUint32(i, true)
+        const nombre = new TextDecoder().decode(datos.subarray(i + 4, i + 4 + n))
+        const largo = vista.getUint32(i + 4 + n, true)
+        i += 8 + n
+        await con.insertArrowFromIPCStream(datos.slice(i, i + largo), { schema: 'caso', name: nombre, create: true })
+        i += largo
+      }
+    },
+    () => (conexionCaso = null),
+  )
+  return conexionCaso
 }
 
 /** Separa un texto SQL en sentencias. Los «;» dentro de textos entre comillas o de comentarios no cuentan, y los
@@ -157,11 +209,6 @@ async function vistas(con: duckdb.AsyncDuckDBConnection) {
   }
   await con.query('CREATE OR REPLACE VIEW crudo AS SELECT * FROM online_retail_ii')
   for (const id of ['limpieza', 'abc', 'rfm'] as const) for (const s of sentencias(CONSULTAS[id].sql).slice(0, -1)) await con.query(s)
-}
-
-/** Deja las vistas como al principio (por si alguien las cambió en la consola). */
-export async function restaurarVistas() {
-  await vistas(await abrir())
 }
 
 /** Pasa las vistas a los datos de ejemplo o a los propios (ya cargados con cargarArchivo y prepararMios). */
@@ -234,6 +281,9 @@ function valor(v: unknown, tipo: string): Valor {
   return String(v)
 }
 
+/** Sobre qué datos corre una consulta: las tablas del caso o las vistas de ventas (las británicas o las propias). */
+export type Base = 'caso' | 'ventas'
+
 type Tabla = Awaited<ReturnType<duckdb.AsyncDuckDBConnection['query']>>
 
 /** Las filas de una tabla de Arrow como objetos simples (las primeras `maximo`). */
@@ -251,8 +301,8 @@ export function filasDe(tabla: Tabla, maximo = Infinity): Fila[] {
 
 /** Corre SQL: una o varias sentencias, en orden; vuelve el resultado de la última (y la tabla de Arrow entera,
  * para descargarla). */
-export async function correr(sql: string, maximo = 5000): Promise<Resultado & { total: number; tabla: Tabla }> {
-  const con = await abrir()
+export async function correr(sql: string, maximo = 5000, base: Base = 'ventas'): Promise<Resultado & { total: number; tabla: Tabla }> {
+  const con = await (base === 'caso' ? abrirCaso() : abrir())
   const lista = sentencias(sql)
   if (!lista.length) throw new Error('No hay ninguna consulta que correr.')
   const t0 = performance.now()

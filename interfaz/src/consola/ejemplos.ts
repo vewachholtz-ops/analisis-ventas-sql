@@ -94,3 +94,75 @@ GROUP BY motivo
 ORDER BY lineas DESC;`,
   },
 ]
+
+/** Lo mismo para el caso: preguntas que el diagnóstico no responde. */
+export const EJEMPLOS_CASO: Ejemplo[] = [
+  {
+    titulo: 'Las tiendas que más crecieron',
+    sql: `-- Venta de cada tienda en los dos años. Las abiertas en 2025 y 2026 no se comparan: no tienen un año completo antes.
+SELECT
+    t.tienda,
+    t.zona,
+    round(sum(v.unidades * v.precio) FILTER (v.semana < DATE '2025-12-22') / 1e6) AS venta_2025,
+    round(sum(v.unidades * v.precio) FILTER (v.semana >= DATE '2025-12-22') / 1e6) AS venta_2026,
+    round(100 * (venta_2026 / venta_2025 - 1), 1) AS crecimiento_pct
+FROM ventas v
+JOIN tiendas t USING (tienda_id)
+WHERE t.apertura < DATE '2025-01-01'
+GROUP BY ALL
+ORDER BY crecimiento_pct DESC;`,
+  },
+  {
+    titulo: 'El costo del kilómetro, mes a mes',
+    sql: `-- Lo que costó mover un camión un kilómetro (solo tiendas a las que se llega por tierra).
+SELECT
+    date_trunc('month', d.fecha)::DATE AS mes,
+    round(sum(d.costo) / sum(d.camiones * d.km)) AS pesos_por_km
+FROM despachos d
+JOIN tiendas t USING (tienda_id)
+WHERE t.zona <> 'Austral'
+GROUP BY mes
+ORDER BY mes;`,
+  },
+  {
+    titulo: 'Lo que más falta en el norte grande',
+    sql: `-- Qué parte del último año estuvo cada producto sin stock en Arica, Iquique, Calama y Antofagasta.
+SELECT
+    p.producto,
+    p.familia,
+    p.origen,
+    round(100.0 * sum(v.dias_sin_stock) / (7 * count(*)), 1) AS pct_sin_stock
+FROM ventas v
+JOIN tiendas t USING (tienda_id)
+JOIN productos p USING (sku)
+WHERE t.zona = 'Norte grande' AND v.semana >= DATE '2025-12-22'
+GROUP BY ALL
+ORDER BY pct_sin_stock DESC
+LIMIT 20;`,
+  },
+  {
+    titulo: 'La semana más fuerte de cada familia',
+    sql: `-- QUALIFY deja solo la mejor semana de cada familia, sin una subconsulta.
+SELECT
+    p.familia,
+    v.semana,
+    round(sum(v.unidades * v.precio) / 1e6) AS venta,
+    round(venta / avg(venta) OVER (PARTITION BY p.familia), 2) AS veces_el_promedio
+FROM ventas v
+JOIN productos p USING (sku)
+GROUP BY p.familia, v.semana
+QUALIFY row_number() OVER (PARTITION BY p.familia ORDER BY venta DESC) = 1
+ORDER BY veces_el_promedio DESC;`,
+  },
+  {
+    titulo: 'Contenedores por mes',
+    sql: `-- Lo que salió de San Antonio cada mes, y la mayor espera en el puerto.
+SELECT
+    date_trunc('month', fecha)::DATE AS mes,
+    round(sum(contenedores)) AS contenedores,
+    max(dias_en_puerto) AS espera_maxima
+FROM contenedores
+GROUP BY mes
+ORDER BY mes;`,
+  },
+]

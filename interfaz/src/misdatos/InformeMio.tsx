@@ -313,7 +313,7 @@ function SeccionMia({
   return (
     <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-20 border-t pt-10 pb-12">
       <p className="mb-2 font-mono text-[12px] text-tinta-tenue">{archivo}</p>
-      <h2 id={`${id}-titulo`} className="max-w-[30ch] text-[1.65rem] leading-tight font-semibold tracking-tight">
+      <h2 id={`${id}-titulo`} className="letrero max-w-[34ch] text-[1.9rem] leading-[1.1]">
         {pregunta}
       </h2>
       <div className="mt-3 max-w-[62ch] text-[1.07rem] leading-relaxed text-tinta-suave">{respuesta}</div>

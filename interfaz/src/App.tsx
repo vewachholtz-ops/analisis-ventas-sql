@@ -1,16 +1,36 @@
-// La dirección selecciona inicio, archivo propio, consola o una sección del caso británico.
-import { Check, ExternalLink, Menu, Monitor, Moon, SquareTerminal, Sun, Upload, X } from 'lucide-react'
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
-import { useEstadoDuckDB, useFuente } from './lib/duckdb'
-import { cambiarTema, type Tema, useTema } from './lib/tema'
+// La página: el caso en cinco vistas (mapa, diagnóstico, opciones, negocio y recomendación) y, aparte, las herramientas
+// de SQL. La dirección dice cuál se ve.
+import { ChevronDown, Moon, Sun } from 'lucide-react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { consultaDe, useCaso } from './caso/estado'
+import { cambiarTema, useTema } from './lib/tema'
 import { cn } from './lib/utiles'
-import { INDICE, Informe } from './secciones/Informe'
-import { Portada, REPO } from './secciones/Portada'
-import { Inicio } from './secciones/Inicio'
+import { Mapa } from './vistas/Mapa'
 
-// la consola (CodeMirror y DuckDB) y «Usar mis ventas» se bajan solo si alguien los abre
-const Consola = lazy(() => import('./consola/Consola').then((m) => ({ default: m.Consola })))
-const MisVentas = lazy(() => import('./misdatos/MisVentas').then((m) => ({ default: m.MisVentas })))
+const Diagnostico = lazy(() => import('./vistas/Diagnostico').then((m) => ({ default: m.Diagnostico })))
+const Opciones = lazy(() => import('./vistas/Opciones').then((m) => ({ default: m.Opciones })))
+const Negocio = lazy(() => import('./vistas/Negocio').then((m) => ({ default: m.Negocio })))
+const Recomendacion = lazy(() => import('./vistas/Recomendacion').then((m) => ({ default: m.Recomendacion })))
+const Herramientas = lazy(() => import('./Herramientas').then((m) => ({ default: m.Herramientas })))
+
+export const REPO = 'https://github.com/vewachholtz-ops/analisis-ventas-sql'
+const VISTAS = [
+  { id: 'mapa', nombre: 'Mapa' },
+  { id: 'diagnostico', nombre: 'Diagnóstico' },
+  { id: 'opciones', nombre: 'Opciones' },
+  { id: 'negocio', nombre: 'Caso de negocio' },
+  { id: 'recomendacion', nombre: 'Recomendación' },
+] as const
+type IdVista = (typeof VISTAS)[number]['id'] | 'herramientas'
+
+const TITULOS: Record<IdVista, string> = {
+  mapa: 'Mostrador: del puerto al mostrador',
+  diagnostico: 'Diagnóstico · Mostrador',
+  opciones: 'Opciones · Mostrador',
+  negocio: 'Caso de negocio · Mostrador',
+  recomendacion: 'Recomendación · Mostrador',
+  herramientas: 'Herramientas de SQL · Mostrador',
+}
 
 function useHash() {
   return useSyncExternalStore(
@@ -22,261 +42,157 @@ function useHash() {
   )
 }
 
-/** La sección del informe que se está leyendo, para marcarla en el índice. */
-function useSeccionActiva(activo: boolean) {
-  const [id, setId] = useState('inicio')
-  useEffect(() => {
-    if (!activo) return
-    const elementos = ['caso-uci', ...INDICE.map((s) => s.id)].map((i) => document.getElementById(i)).filter(Boolean) as HTMLElement[]
-    const observador = new IntersectionObserver(
-      (entradas) => {
-        for (const e of entradas) if (e.isIntersecting) setId(e.target.id)
-      },
-      { rootMargin: '-25% 0px -70% 0px' },
-    )
-    elementos.forEach((e) => observador.observe(e))
-    return () => observador.disconnect()
-  }, [activo])
-  return id
-}
-
 export function App() {
   const hash = useHash()
-  const enConsola = hash.startsWith('#consola')
-  const enMisVentas = hash.startsWith('#mis-ventas')
-  const pagina = enConsola ? 'consola' : enMisVentas ? 'mis-ventas' : !hash || hash === '#inicio' ? 'inicio' : 'informe'
-  const sql = enConsola ? (new URLSearchParams(hash.split('?')[1] ?? '').get('sql') ?? undefined) : undefined
-  const activa = useSeccionActiva(pagina === 'informe')
-  const [menu, setMenu] = useState(false)
-
+  const id = hash.slice(1).split('?')[0]
+  const vista: IdVista = !id || id === 'inicio' ? 'mapa' : (VISTAS.find((v) => v.id === id)?.id ?? 'herramientas')
   useEffect(() => {
-    setMenu(false)
-    if (pagina !== 'informe') return void scrollTo(0, 0)
-    const destino = hash.length > 1 ? document.getElementById(hash.slice(1)) : null
-    if (destino) destino.scrollIntoView()
-    else if (!hash) scrollTo(0, 0)
-  }, [hash, pagina])
-
-  useEffect(() => {
-    document.title = pagina === 'consola' ? 'Consola SQL · Mostrador' : pagina === 'mis-ventas' ? 'Usar mis ventas · Mostrador' : 'Mostrador · Ventas con SQL'
-  }, [pagina])
-
+    document.title = TITULOS[vista]
+    if (vista !== 'herramientas') scrollTo(0, 0)
+  }, [vista])
   return (
-    <div className="mx-auto flex max-w-[88rem]">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r px-5 py-6 lg:flex">
-        <Marca />
-        <Indice activa={pagina === 'informe' ? activa : pagina} />
-        <div className="mt-auto space-y-5 pt-8">
-          <EstadoSql />
-          <SelectorTema />
-          <Credito />
-        </div>
-      </aside>
-
-      <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-fondo/90 px-4 backdrop-blur lg:hidden">
-          <Marca compacta />
-          <a
-            href={enConsola ? '#inicio' : '#consola'}
-            className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[13.5px] font-medium text-acento hover:bg-hundida"
-          >
-            {enConsola ? 'Inicio' : (
-              <>
-                <SquareTerminal className="size-4" aria-hidden />
-                Consola
-              </>
-            )}
-          </a>
-          <button
-            onClick={() => setMenu((m) => !m)}
-            aria-expanded={menu}
-            aria-controls="menu-movil"
-            aria-label={menu ? 'Cerrar el índice' : 'Abrir el índice'}
-            className="inline-flex size-9 items-center justify-center rounded-md text-tinta-suave hover:bg-hundida"
-          >
-            {menu ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
-          </button>
-        </header>
-        {menu && (
-          <div id="menu-movil" className="fixed inset-x-0 top-14 bottom-0 z-10 overflow-y-auto border-t bg-fondo px-4 pt-4 pb-10 lg:hidden">
-            <Indice activa={pagina === 'informe' ? activa : pagina} />
-            <div className="mt-8 space-y-5">
-              <EstadoSql />
-              <SelectorTema />
-              <Credito />
-            </div>
-          </div>
-        )}
-
-        <main className={cn('mx-auto px-4 pt-8 sm:px-8 lg:px-14 lg:pt-14', pagina === 'informe' ? 'max-w-[60rem]' : 'max-w-[80rem]')}>
-          {pagina === 'consola' ? (
-            <Suspense fallback={<p className="pt-2 text-tinta-tenue">Abriendo la consola…</p>}>
-              <Consola sqlInicial={sql} />
-            </Suspense>
-          ) : pagina === 'mis-ventas' ? (
-            <Suspense fallback={<p className="pt-2 text-tinta-tenue">Abriendo…</p>}>
-              <MisVentas />
-            </Suspense>
-          ) : pagina === 'inicio' ? <Inicio /> : (
-            <>
-              <Portada />
-              <Informe />
-            </>
-          )}
+    <>
+      <Cabecera vista={vista} />
+      {vista === 'mapa' ? (
+        <main>
+          <Mapa />
         </main>
-        <Pie ancho={pagina === 'informe' ? 'max-w-[60rem]' : 'max-w-[80rem]'} />
-      </div>
-    </div>
+      ) : (
+        <Suspense fallback={<p className="px-6 pt-12 text-tinta-tenue">Abriendo…</p>}>
+          {vista === 'herramientas' ? (
+            <Herramientas hash={hash} />
+          ) : (
+            <main className="mx-auto max-w-[76rem] px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
+              {vista === 'diagnostico' ? <Diagnostico /> : vista === 'opciones' ? <Opciones /> : vista === 'negocio' ? <Negocio /> : <Recomendacion />}
+            </main>
+          )}
+          <Pie />
+        </Suspense>
+      )}
+    </>
   )
 }
 
-function Marca({ compacta }: { compacta?: boolean }) {
+function Cabecera({ vista }: { vista: IdVista }) {
+  const d = useCaso()
+  const q = consultaDe(d)
+  const [, version] = useTema()
+  const oscuro = version >= 0 && document.documentElement.classList.contains('dark')
+  const activa = useRef<HTMLAnchorElement>(null)
+  // en el teléfono las pestañas se corren de lado: que se vea la que está abierta
+  useEffect(() => {
+    activa.current?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [vista])
   return (
-    <a href="#inicio" className="flex items-center gap-2.5 rounded-md" aria-label="Mostrador, ir al inicio">
-      <img src="./mostrador.svg" alt="" className={compacta ? 'size-7' : 'size-8'} />
-      <span className="leading-tight">
-        <span className="block text-[17px] font-semibold tracking-[-0.01em]">Mostrador</span>
-        {!compacta && <span className="block text-[12.5px] text-tinta-tenue">Ventas con SQL</span>}
-      </span>
-    </a>
-  )
-}
-
-function Indice({ activa }: { activa: string }) {
-  const enlace = (marcado: boolean) =>
-    cn(
-      'flex items-baseline gap-2.5 rounded-md px-2 py-1.5 text-[13.5px] leading-snug text-tinta-suave transition-colors hover:bg-hundida hover:text-tinta',
-      marcado && 'bg-acento-tinte font-medium text-tinta hover:bg-acento-tinte',
-    )
-  return (
-    <nav aria-label="Índice" className="mt-8">
-      <a href="#inicio" className={enlace(activa === 'inicio')} aria-current={activa === 'inicio' ? 'location' : undefined}>
-        <span className="w-5" aria-hidden />
-        Inicio
+    <header className="sticky top-0 z-30 flex h-14 items-stretch border-b bg-superficie print:hidden">
+      <a href={`#mapa${q}`} className="flex shrink-0 items-center gap-2.5 pr-3 pl-4 lg:pl-5" aria-label="Mostrador, ir al mapa">
+        <img src="./mostrador.svg" alt="" className="size-8" />
+        <span className="hidden leading-none sm:block">
+          <span className="letrero block text-[1.4rem]">Mostrador</span>
+          <span className="block text-[12.5px] text-tinta-tenue">Caso DEMO de Casa Coigüe</span>
+        </span>
       </a>
-      <a href="#caso-uci" className={enlace(activa === 'caso-uci')} aria-current={activa === 'caso-uci' ? 'location' : undefined}>
-        <span className="w-5" aria-hidden />
-        Caso británico · GBP
-      </a>
-      <ol className="mt-0.5 space-y-0.5">
-        {INDICE.map((s) => (
-          <li key={s.id}>
-            <a href={`#${s.id}`} className={enlace(activa === s.id)} aria-current={activa === s.id ? 'location' : undefined}>
-              <span className={cn('w-5 shrink-0 font-mono text-[11.5px] text-tinta-tenue', activa === s.id && 'text-acento')}>{s.archivo}</span>
-              {s.titulo}
-            </a>
-          </li>
+      <nav aria-label="El caso" className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none] max-lg:[mask-image:linear-gradient(90deg,transparent,#000_12px,#000_calc(100%-24px),transparent)] sm:ml-3 lg:ml-6">
+        {VISTAS.map((v) => (
+          <a
+            key={v.id}
+            ref={vista === v.id ? activa : undefined}
+            href={`#${v.id}${q}`}
+            aria-current={vista === v.id ? 'page' : undefined}
+            className={cn(
+              'flex shrink-0 items-center border-b-[3px] border-transparent px-3 pt-[3px] text-[15.5px] text-tinta-suave hover:text-tinta lg:px-4',
+              vista === v.id && 'border-vial font-semibold text-tinta',
+            )}
+          >
+            {v.nombre}
+          </a>
         ))}
-      </ol>
-      <a
-        href="#mis-ventas"
-        className={cn(enlace(activa === 'mis-ventas'), 'mt-4 items-center border border-dashed border-[var(--eje)] py-2')}
-        aria-current={activa === 'mis-ventas' ? 'page' : undefined}
+      </nav>
+      <Mas activa={vista === 'herramientas'} />
+      <button
+        type="button"
+        onClick={() => cambiarTema(oscuro ? 'claro' : 'oscuro')}
+        aria-label={oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+        title={oscuro ? 'Tema claro' : 'Tema oscuro'}
+        className="flex w-12 shrink-0 items-center justify-center text-tinta-suave hover:bg-hundida hover:text-tinta lg:mr-2"
       >
-        <Upload className="size-4 w-5 shrink-0 text-acento" aria-hidden />
-        Usar mis ventas
-      </a>
-      <a
-        href="#consola"
-        className={cn(enlace(activa === 'consola'), 'mt-1.5 items-center border border-dashed border-[var(--eje)] py-2')}
-        aria-current={activa === 'consola' ? 'page' : undefined}
-      >
-        <SquareTerminal className="size-4 w-5 shrink-0 text-acento" aria-hidden />
-        Consola SQL
-      </a>
-    </nav>
+        {oscuro ? <Sun className="size-[19px]" aria-hidden /> : <Moon className="size-[19px]" aria-hidden />}
+      </button>
+    </header>
   )
 }
 
-function EstadoSql() {
-  const e = useEstadoDuckDB()
-  const fuente = useFuente()
-  return (
-    <div className="text-[12.5px] leading-snug">
-      <p className="font-medium text-tinta">SQL en tu navegador</p>
-      {fuente.tipo === 'mios' && <p className="mt-0.5 text-tinta-suave">Con tus datos: {fuente.config.archivo}</p>}
-      {fuente.tipo === 'ejemplo' && <p className="mt-0.5 text-tinta-suave">Datos SQL: Reino Unido · GBP</p>}
-      <p className={cn('mt-0.5 text-tinta-tenue', e.fase === 'error' && 'text-baya')} role="status">
-        {e.fase === 'sin-cargar' && 'DuckDB se carga cuando corres la primera consulta.'}
-        {e.fase === 'cargando' && `${e.paso}${e.avance !== undefined ? ` ${Math.round(e.avance * 100)} %` : ''}…`}
-        {e.fase === 'lista' && (
-          <span className="inline-flex items-center gap-1 text-acento">
-            <Check className="size-3.5" aria-hidden />
-            Listo: DuckDB {e.version.replace(/^v/, '')}
-          </span>
-        )}
-        {e.fase === 'error' && `No cargó: ${e.mensaje}`}
-      </p>
-    </div>
-  )
-}
-
-const TEMAS: { valor: Tema; texto: string; icono: typeof Sun }[] = [
-  { valor: 'claro', texto: 'Claro', icono: Sun },
-  { valor: 'oscuro', texto: 'Oscuro', icono: Moon },
-  { valor: 'sistema', texto: 'Sistema', icono: Monitor },
+const ENLACES = [
+  { href: '#consola', titulo: 'Consola SQL', texto: 'Tus consultas sobre los datos del caso' },
+  { href: '#mis-ventas', titulo: 'Analizar mis ventas', texto: 'Sube un CSV o Excel; no sale de tu computador' },
+  { href: '#caso-uci', titulo: 'Caso británico', texto: 'Un millón de ventas reales de 2009 a 2011' },
+  { href: REPO, titulo: 'Código en GitHub', texto: 'El modelo, las consultas y las pruebas' },
 ]
 
-function SelectorTema() {
-  const [tema] = useTema()
+function Mas({ activa }: { activa: boolean }) {
+  const [abierto, setAbierto] = useState(false)
+  const caja = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!abierto) return
+    const cerrar = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !caja.current?.contains(e.target as Node)) setAbierto(false)
+    }
+    addEventListener('pointerdown', cerrar)
+    addEventListener('keydown', cerrar)
+    return () => {
+      removeEventListener('pointerdown', cerrar)
+      removeEventListener('keydown', cerrar)
+    }
+  }, [abierto])
   return (
-    <div role="radiogroup" aria-label="Tema" className="inline-flex rounded-md border bg-superficie p-0.5">
-      {TEMAS.map(({ valor, texto, icono: Icono }) => (
-        <button
-          key={valor}
-          role="radio"
-          aria-checked={tema === valor}
-          aria-label={texto}
-          title={texto}
-          onClick={() => cambiarTema(valor)}
-          className={cn(
-            'inline-flex h-7 w-9 items-center justify-center rounded-[5px] text-tinta-tenue hover:text-tinta',
-            tema === valor && 'bg-hundida text-tinta',
-          )}
-        >
-          <Icono className="size-4" aria-hidden />
-        </button>
-      ))}
+    <div ref={caja} className="relative flex shrink-0">
+      <button
+        type="button"
+        aria-expanded={abierto}
+        aria-controls="menu-herramientas"
+        onClick={() => setAbierto((a) => !a)}
+        className={cn('flex items-center gap-1 border-b-[3px] border-transparent px-3 pt-[3px] text-[15.5px] text-tinta-suave hover:text-tinta', activa && 'border-vial font-semibold text-tinta')}
+      >
+        <span className="hidden sm:inline">Herramientas</span>
+        <span className="sm:hidden">Más</span>
+        <ChevronDown className="size-4" aria-hidden />
+      </button>
+      {abierto && (
+        <ul id="menu-herramientas" className="absolute top-full right-0 z-40 mt-1 w-72 rounded-lg border bg-superficie p-1.5 shadow-lg">
+          {ENLACES.map((e) => (
+            <li key={e.href}>
+              <a
+                href={e.href}
+                onClick={() => setAbierto(false)}
+                {...(e.href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
+                className="block rounded-md px-3 py-2 hover:bg-hundida"
+              >
+                <span className="block text-[15px] font-semibold">{e.titulo}</span>
+                <span className="block text-[13.5px] text-tinta-suave">{e.texto}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
 
-function Credito() {
+function Pie() {
   return (
-    <p className="text-[12px] leading-snug text-tinta-tenue">
-      Ejemplo chileno: datos simulados. Caso británico:{' '}
-      <a href="https://doi.org/10.24432/C5CG6D" target="_blank" rel="noreferrer" className="underline decoration-[var(--eje)] underline-offset-2 hover:text-tinta">
-        Online Retail II
-      </a>{' '}
-      (Daqing Chen, UCI), licencia CC BY 4.0.
-    </p>
-  )
-}
-
-function Pie({ ancho }: { ancho: string }) {
-  return (
-    <footer className={cn('mx-auto mt-6 px-4 text-[13px] text-tinta-tenue sm:px-8 lg:px-14', ancho)}>
-      <div className="border-t py-8">
-      <p className="max-w-[70ch]">
-        Hecho por Vicente Wachholtz Reyes con DuckDB, Observable Plot y CodeMirror. Las consultas están en{' '}
-        <a href={`${REPO}/tree/main/sql`} target="_blank" rel="noreferrer" className="text-acento hover:underline">
-          sql/
-        </a>{' '}
-        y los resultados publicados, en{' '}
-        <a href={`${REPO}/tree/main/resultados`} target="_blank" rel="noreferrer" className="text-acento hover:underline">
-          resultados/
-        </a>
-        .
-      </p>
-      <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-        <a href={REPO} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-tinta">
-          Código en GitHub
-          <ExternalLink className="size-3.5" aria-hidden />
-        </a>
-        <a href="./licencias.txt" className="hover:text-tinta">
-          Licencias de terceros
-        </a>
-      </p>
+    <footer className="mx-auto max-w-[76rem] px-4 text-[14px] text-tinta-tenue sm:px-8 print:hidden">
+      <div className="flex flex-wrap gap-x-8 gap-y-2 border-t py-7">
+        <p className="max-w-[62ch]">
+          Hecho por Vicente Wachholtz Reyes. Casa Coigüe y sus ventas son inventadas. Las distancias, los puertos y el diésel son reales, y cada supuesto dice de dónde sale.
+        </p>
+        <p className="flex flex-wrap gap-x-5 gap-y-1 sm:ml-auto">
+          <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-tinta hover:underline">
+            Código en GitHub
+          </a>
+          <a href="./licencias.txt" className="hover:text-tinta hover:underline">
+            Licencias y fuentes de datos
+          </a>
+        </p>
       </div>
     </footer>
   )

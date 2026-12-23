@@ -22,13 +22,13 @@ import sql07 from '../../../sql/07_canasta.sql?raw'
 export type Valor = string | number | boolean | null
 export type Fila = Record<string, Valor>
 
-/** Lee un CSV de pandas: números como números, True/False como booleanos y lo vacío como null. */
+/** Lee un CSV de pandas o de DuckDB: números como números, True/False como booleanos y lo vacío como null. */
 export function leerCsv(texto: string): Fila[] {
   return csvParse(texto, (fila) => {
     const salida: Fila = {}
     for (const [k, v] of Object.entries(fila)) {
       if (v === undefined || v === '') salida[k] = null
-      else if (v === 'True' || v === 'False') salida[k] = v === 'True'
+      else if (/^(true|false)$/i.test(v)) salida[k] = v.toLowerCase() === 'true'
       else if (/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(v)) salida[k] = Number(v)
       else salida[k] = v
     }

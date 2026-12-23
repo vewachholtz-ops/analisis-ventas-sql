@@ -17,10 +17,10 @@ const libra = (n: number) => `£ ${numero(n, 0)}`
 
 export function Portada() {
   return (
-    <header id="caso-uci" className="scroll-mt-6 pt-2 pb-12">
+    <header id="caso-uci" className="scroll-mt-28 lg:scroll-mt-20 pt-2 pb-12">
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
         <div className="pt-2 lg:pt-6">
-          <h1 className="max-w-[17ch] text-[2.35rem] leading-[1.06] font-semibold tracking-[-0.025em] sm:text-[2.9rem]">
+          <h1 className="letrero max-w-[20ch] text-[2.6rem] sm:text-[3.2rem]">
             Ventas de una tienda del Reino Unido
           </h1>
           <p className="mt-5 max-w-[56ch] text-[1.1rem] leading-relaxed text-tinta-suave">
