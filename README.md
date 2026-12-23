@@ -1,146 +1,151 @@
 <div align="center">
 
-# Mostrador: ventas con SQL
+# Mostrador
 
-**Análisis de ventas, productos y clientes con SQL. Incluye un ejemplo chileno y permite cargar CSV o Excel.**
+**¿Le conviene a una cadena de 37 tiendas abrir un segundo centro de distribución? ¿Dónde, y cuánto vale?**
 
-[**Abrir Mostrador**](https://vewachholtz-ops.github.io/analisis-ventas-sql/) | [**Usar mis ventas**](https://vewachholtz-ops.github.io/analisis-ventas-sql/#mis-ventas) | [Hallazgos](#hallazgos) | [Técnicas de SQL](#técnicas-de-sql-que-usa) | [Cómo se verifica](#cómo-se-verifica) | [Correrlo en tu computador](#correrlo-en-tu-computador)
+Un caso DEMO de logística, finanzas y estrategia, del puerto al mostrador, sobre un Chile en 3D.
+
+[**Abrir la app**](https://vewachholtz-ops.github.io/analisis-ventas-sql/) | [**La recomendación en una página**](https://vewachholtz-ops.github.io/analisis-ventas-sql/#recomendacion) | [Cómo está hecho](#cómo-está-hecho) | [Qué es real y qué no](#qué-es-real-y-qué-no) | [Correrlo](#correrlo-en-tu-computador)
 
 [![Pruebas](https://github.com/vewachholtz-ops/analisis-ventas-sql/actions/workflows/ci.yml/badge.svg)](https://github.com/vewachholtz-ops/analisis-ventas-sql/actions/workflows/ci.yml)
-![DuckDB](https://img.shields.io/badge/SQL-DuckDB-13704d)
-![DuckDB-WASM](https://img.shields.io/badge/en%20el%20navegador-DuckDB--WASM-13704d)
-![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-4c5852)
-[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-4c5852)](LICENSE)
+![Python](https://img.shields.io/badge/modelo-Python-0b5e87)
+![TypeScript y three.js](https://img.shields.io/badge/app-TypeScript%20y%20three.js-0b5e87)
+![DuckDB](https://img.shields.io/badge/SQL-DuckDB-0b5e87)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-40555e)](LICENSE)
 
 </div>
 
-## Datos para probar
+<a href="https://vewachholtz-ops.github.io/analisis-ventas-sql/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/mapa-oscuro.webp">
+    <img alt="El mapa de Chile en 3D: al probar la mejor red aparece un centro en Concepción, las tiendas del sur quedan más cerca y la frase pasa a decir que crea 4.105 millones de pesos de valor" src="docs/mapa-claro.webp">
+  </picture>
+</a>
 
-- **Papelería chilena:** ventas simuladas entre 2023 y 2025, precios en CLP, productos en español y comunas de Santiago. Desde [Mostrador](https://vewachholtz-ops.github.io/analisis-ventas-sql/), elige «Probar el ejemplo chileno» y «Cargar ejemplo chileno». El [generador](scripts/ventas_ejemplo.py) permite reproducir el archivo; no son ventas de una empresa real.
-- **Caso británico:** [Online Retail II](https://doi.org/10.24432/C5CG6D), datos reales de 2009–2011 publicados por UCI. Sus importes están en GBP. Este conjunto se conserva para comprobar las consultas contra resultados conocidos.
-- **Archivo propio:** CSV o Excel, con selección de columnas, fechas, moneda y devoluciones. El archivo se procesa en el navegador.
+## El caso
 
-## Qué analiza
+Casa Coigüe es una cadena inventada de tiendas para el hogar, de Arica a Punta Arenas, con un solo centro de distribución en Santiago. En 2026 vendió 11 % más y ganó 5 % menos: creció hacia los extremos, el diésel subió y llevar la mercadería a las tiendas pasó de 9.335 a 13.791 millones de pesos.
 
-Ventas mensuales, productos ABC, clientes RFM, retención, devoluciones, lugares y productos comprados juntos. La consola permite modificar las consultas y descargar sus resultados.
+La respuesta son dos decisiones, y la primera no necesita obras:
 
-## Hallazgos
+| Millones de pesos | Repartir el stock según la distancia | Abrir un centro en Concepción | Las dos |
+|---|---:|---:|---:|
+| Obras y puesta en marcha | 0 | 3.342 | 3.342 |
+| Más inventario | 642 | 3.211 | 3.853 |
+| Mejora al año | 1.138 | 1.599 | 2.736 |
+| VAN a diez años | **6.112** | **4.105** | **10.217** |
+| TIR | 141 % | 20,6 % | 32,6 % |
 
-Estos resultados corresponden exclusivamente al [caso británico](https://vewachholtz-ops.github.io/analisis-ventas-sql/#caso-uci), en libras esterlinas.
+Concepción les gana a las otras 510 redes posibles con nueve ciudades candidatas. Crea valor en 88 de cada 100 futuros sorteados y, si el puerto de San Antonio se detiene dos semanas, se dejan de vender 216 millones en vez de 366.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="resultados/ventas-mensuales-oscuro.png">
-  <img alt="Ventas netas por mes de diciembre de 2009 a noviembre de 2011: entre 480 y 850 mil libras la mayor parte del año, con un máximo de 1,4 millones cada noviembre" src="resultados/ventas-mensuales-claro.png">
-</picture>
+## Qué se puede hacer
 
-| Pregunta | Respuesta | Consulta |
-|---|---|---|
-| ¿Cuánto se vendió? | 18,98 millones de libras netas en dos años, después de descontar 0,72 millones cancelados | [`00_limpieza.sql`](sql/00_limpieza.sql) |
-| ¿Creció el negocio? | Casi nada: +1,8 % el segundo año (9,35 contra 9,19 millones) | [`01_ventas_mensuales.sql`](sql/01_ventas_mensuales.sql) |
-| ¿Qué tan estacional es? | Septiembre a noviembre hacen el 36 y el 38 % de las ventas de cada año; noviembre solo, el 15 % | [`01_ventas_mensuales.sql`](sql/01_ventas_mensuales.sql) |
-| ¿Cuántos productos importan? | En el último año completo, el 22 % de los productos hace el 80 % de las ventas (clase A) y el 53 % solo hace el 5 % (clase C) | [`02_abc_productos.sql`](sql/02_abc_productos.sql) |
-| ¿Quiénes son los clientes clave? | 1 de cada 4 clientes identificados (los "Campeones") hace el 69 % de las ventas con cliente identificado, o el 60 % del total (el 13,5 % de las ventas no tiene código de cliente) | [`03_rfm_clientes.sql`](sql/03_rfm_clientes.sql) |
-| ¿Vuelven los clientes nuevos? | Solo 1 de cada 5 compra de nuevo al mes siguiente | [`04_cohortes.sql`](sql/04_cohortes.sql) |
-| ¿Qué se cancela? | Un solo pedido de 80.995 unidades de *PAPER CRAFT, LITTLE BIRDIE* (168 mil libras), anulado el mismo día | [`05_devoluciones.sql`](sql/05_devoluciones.sql) |
-| ¿Dónde se vende? | En el último año completo, 84,5 % en el Reino Unido; Países Bajos y Australia tienen pocos clientes con pedidos promedio de 2.400 a 3.000 libras | [`06_paises.sql`](sql/06_paises.sql) |
-| ¿Qué se compra junto? | Productos de la misma colección: dos habitaciones de la casa de muñecas *Poppy's Playhouse* aparecen juntas en un pedido 33 veces más que si fuera al azar | [`07_canasta.sql`](sql/07_canasta.sql) |
+- **Abrir y cerrar centros en el mapa.** Los camiones cambian de ruta, las barras de cada tienda suben o bajan y la conclusión se vuelve a escribir.
+- **Seguir un contenedor** desde el Pacífico hasta el mostrador de Punta Arenas, con lo que cuesta y demora cada tramo.
+- **Detener San Antonio** 9, 14 o 21 días y ver cuándo llega el hueco a las tiendas.
+- **Mover cualquiera de los 49 supuestos** y ver si la recomendación aguanta.
+- **Bajar el modelo en Excel**, con más de 5.000 fórmulas vivas, para revisarlo o cambiarlo ahí.
+- **Correr las consultas SQL** en el navegador, sobre 590 mil filas, y escribir otras.
 
-"Último año completo" es de diciembre de 2010 a noviembre de 2011.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://vewachholtz-ops.github.io/analisis-ventas-sql/#diagnostico"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/diagnostico-oscuro.webp"><img alt="Diagnóstico: cada lámina tiene su conclusión, su gráfico y su consulta SQL" src="docs/diagnostico-claro.webp"></picture></a>
+      <p><b>Diagnóstico.</b> Ocho láminas, cada una con su conclusión, su gráfico y la consulta SQL que la respalda.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://vewachholtz-ops.github.io/analisis-ventas-sql/#opciones"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/opciones-oscuro.webp"><img alt="Opciones: las 511 redes con más centros según su valor actual neto; solo cuatro crean valor" src="docs/opciones-claro.webp"></picture></a>
+      <p><b>Opciones.</b> Las 512 redes comparadas: solo cuatro valen más que la de hoy, y un tercer centro ya no se paga.</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="https://vewachholtz-ops.github.io/analisis-ventas-sql/#negocio?red=CCP&stock=1"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/negocio-oscuro.webp"><img alt="Caso de negocio: el flujo de caja a diez años y cuánto pesa cada supuesto en el valor" src="docs/negocio-claro.webp"></picture></a>
+      <p><b>Caso de negocio.</b> Flujo de caja, VAN, TIR, qué supuesto pesa más y mil futuros sorteados.</p>
+    </td>
+    <td valign="top">
+      <a href="https://vewachholtz-ops.github.io/analisis-ventas-sql/#recomendacion"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/recomendacion-oscuro.webp"><img alt="Recomendación: la respuesta, las razones, los números, los pasos y qué vigilar, en una página" src="docs/recomendacion-claro.webp"></picture></a>
+      <p><b>Recomendación.</b> La respuesta, las razones y los pasos en una página que se puede imprimir.</p>
+    </td>
+  </tr>
+</table>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="resultados/curva-abc-oscuro.png">
-  <img alt="Curva ABC: el 22 % de los productos acumula el 80 % de las ventas y el 47 %, el 95 %" src="resultados/curva-abc-claro.png">
-</picture>
+## Cómo está hecho
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="resultados/rfm-oscuro.png">
-  <img alt="Segmentos RFM de los clientes identificados: los Campeones son el 24 % de los clientes y hacen el 69 % de sus ventas; los Inactivos son el 28 % y hacen el 4 %" src="resultados/rfm-claro.png">
-</picture>
+**El modelo de red** ([`modelo.py`](src/mostrador/modelo.py)). Para cada combinación de centros elige qué centro abastece a cada tienda y por qué puerto entra lo importado. Después calcula camiones, días para reponer, stock de seguridad (con la función de pérdida de la normal), venta perdida, metros de bodega e inventario repetido, y arma el flujo de caja a diez años con impuesto, depreciación, capital de trabajo y una marcha blanca. Son fórmulas, sin azar: las 512 redes se recalculan en unos milisegundos cada vez que se mueve un supuesto. Están explicadas en [docs/modelo.md](docs/modelo.md).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="resultados/cohortes-oscuro.png">
-  <img alt="Retención por cohorte en los 12 meses siguientes a la primera compra: entre 6 y 33 % para las cohortes de enero a noviembre de 2010, más alta para diciembre de 2009" src="resultados/cohortes-claro.png">
-</picture>
+**La simulación** ([`simulacion.py`](src/mostrador/simulacion.py)). Día por día, 37 tiendas y 160 productos: demanda con estaciones y azar, pedidos, camiones, contenedores y puertos que se detienen. Comprueba las fórmulas del modelo, inventa los dos años de datos del diagnóstico y mide el cierre de San Antonio.
 
-**Ojo con la cohorte de diciembre de 2009:** el dataset parte ese mes, así que esa cohorte junta a todos los clientes que ya compraban antes. Por eso retiene más (35 % al mes siguiente, contra 20 % en promedio para las cohortes de enero a noviembre de 2010).
+**El riesgo** ([`riesgo.ts`](interfaz/src/caso/riesgo.ts)). Cuánto mueve el resultado cada supuesto por sí solo, en qué valor cambiaría la decisión y mil futuros con todos los supuestos sorteados a la vez. En cada futuro se vuelven a comparar las 512 redes.
 
-## La limpieza importa
+**El SQL** ([`sql/caso/`](sql/caso/)). Ocho consultas en DuckDB: estado de resultados, causas del alza del transporte, costo de servir a cada tienda, quiebres de stock contra distancia con su regresión, y el efecto del bloqueo.
 
-Antes de cualquier análisis, [`00_limpieza.sql`](sql/00_limpieza.sql) aplica cinco reglas:
-
-1. **Días repetidos:** la hoja 2010-2011 del Excel repite del 1 al 9 de diciembre de 2010, que ya están en la hoja 2009-2010. Se usan una sola vez.
-2. **Ajustes contables:** las facturas que empiezan con `A` son ajustes de deuda, no ventas.
-3. **Precio cero:** son muestras y ajustes de inventario.
-4. **Códigos que no son productos:** `POST` (envío), `M` (manual), `DOT`, `BANK CHARGES` y similares. Se exige el patrón de producto: 5 dígitos y letras opcionales.
-5. **Cancelaciones (facturas que empiezan con `C`):** se restan de las ventas en vez de ignorarse. (Las cohortes y la canasta usan las compras sin descontar cancelaciones: un pedido anulado igual cuenta como visita.)
-
-La regla 5 cambia los resultados. El caso más claro está en [`05_devoluciones.sql`](sql/05_devoluciones.sql): un solo pedido de 80.995 unidades de *PAPER CRAFT, LITTLE BIRDIE* (168 mil libras) se canceló el mismo día. Si solo se suman las ventas, ese producto aparece entre los más vendidos con una demanda que nunca existió, y diciembre de 2011 se ve 40 % más grande de lo que fue.
-
-## Técnicas de SQL que usa
-
-- **Funciones de ventana:** acumulados para la curva ABC (`sum() OVER (ORDER BY … ROWS UNBOUNDED PRECEDING)`), quintiles para RFM con `rank()` para que dos clientes empatados reciban el mismo puntaje (con `ntile()` el empate se reparte al azar y el resultado cambia entre corridas), retención relativa a la cohorte (`first_value() OVER (PARTITION BY …)`) y un nombre por producto con `QUALIFY row_number() …`.
-- **Agregaciones condicionales** con `FILTER (WHERE …)` para separar ventas y cancelaciones en una sola pasada.
-- **CTEs encadenadas** y **vistas** que reutilizan la limpieza en todas las consultas.
-- **Autojoin** para encontrar pares de productos en el mismo pedido (análisis de canasta con soporte, confianza y lift).
-- **Comparación interanual por fecha** (`LEFT JOIN … ON mes = mes - INTERVAL 12 MONTH`), que no se rompe si falta un mes, a diferencia de `lag(…, 12)`.
-
-## Cómo funciona la app
-
-Mostrador es una página estática (React, Observable Plot y CodeMirror) publicada en GitHub Pages; no tiene servidor. Las tablas de [`resultados/`](resultados/) y las consultas de [`sql/`](sql/) entran a la página al construirla, así que el informe se ve al instante con los mismos números del repo. DuckDB-WASM se carga solo cuando alguien corre una consulta: baja las 1.067.371 líneas originales (en formato Arrow, comprimidas a 6 MB; DuckDB las lee sin extensiones) y crea las mismas vistas que `00_limpieza.sql`.
-
-Con «Usar mis ventas», DuckDB lee el archivo propio directo desde el disco (un Excel se pasa antes a CSV en la misma página, con [fflate](https://github.com/101arrowz/fflate)). Las columnas elegidas se convierten a una tabla con la misma forma que la del dataset (`factura`, `fecha`, `codigo`, `cantidad`, `precio`, `cliente`, `pais`) y sobre ella se crean las mismas vistas, así que las consultas de `sql/` corren casi sin cambios: las fechas fijas del dataset pasan a ser el primer y el último mes del archivo, y el mínimo de pedidos para la canasta crece con el tamaño del archivo.
+**La app** ([`interfaz/`](interfaz/)). React, three.js, Observable Plot y DuckDB-WASM. Es una página estática: el modelo, la simulación, el Excel y el SQL corren en el navegador. El relieve es el de verdad, con datos de NOAA y NASA horneados con sol y sombras por [`relieve.py`](scripts/relieve.py); de noche se prenden las luces de las ciudades.
 
 ## Cómo se verifica
 
-- [`tests/test_sql.py`](tests/test_sql.py) arma un dataset de 15 líneas con un caso de cada regla de limpieza: una línea repetida entre hojas, un ajuste `A`, un código `POST`, un precio cero, una cancelación y una descripción con espacios sobrantes. Cada consulta se compara con un resultado calculado a mano: totales, variación anual, clases ABC, puntajes y segmentos RFM (con empates), retención por cohorte y el lift de cada par de productos. Además, dos corridas seguidas sobre los datos reales dan exactamente las mismas tablas.
-- [`tests/test_web.py`](tests/test_web.py) comprueba que los datos que usa la app son las 1.067.371 líneas del Excel y que con ellos las ocho consultas dan, carácter por carácter, los CSV de `resultados/`.
-- [`tests/test_navegador.py`](tests/test_navegador.py) abre la app en Chromium, corre las ocho consultas con DuckDB-WASM y exige «8 de 8 iguales a resultados/»; también prueba la consola y «Usar mis ventas» con dos archivos ajenos: el CSV de la papelería (punto y coma, fechas día-mes-año, pesos con punto de miles) y un Excel armado en la prueba, cuya venta neta tiene que dar lo calculado en Python.
+El modelo está escrito dos veces, en Python y en TypeScript, y las pruebas exigen que den lo mismo.
 
-GitHub Actions corre todo en cada cambio. Comparar el navegador con Python encontró un error real: un cliente que canceló todo lo que compró suma 0, pero en punto flotante podía dar 0,00000000000003 y contarse como cliente con compras. Ahora `03_rfm_clientes.sql` redondea al centavo y los dos motores dan lo mismo.
+| Qué | Contra qué |
+|---|---|
+| El modelo de la app | El de Python: 16 redes cifra por cifra y el orden de las mejores de las 512 |
+| La simulación de la app | La de Python, día por día, con San Antonio detenido |
+| Las fórmulas del modelo | Un año simulado: la venta calza en menos de 1 %, los camiones en menos de 5 % y la disponibilidad queda entre 1 y 3 puntos más baja en las fórmulas, que son algo pesimistas |
+| El Excel | LibreOffice lo recalcula desde cero, sin los valores guardados |
+| Las ocho consultas | Dan lo publicado en [`resultados/caso/`](resultados/caso/) en Python y en el navegador |
+| La app | Chromium recorre el mapa, las cinco vistas, la consola y el teléfono |
+
+GitHub Actions corre todo en cada cambio.
+
+## Qué es real y qué no
+
+| Real, con su fuente | Inventado o estimado |
+|---|---|
+| Las distancias por carretera, los puertos y el relieve | La empresa, sus tiendas, sus productos y sus ventas |
+| El diésel, la UF y el dólar de diciembre de 2026 | El equipo, la inversión y los plazos de un centro |
+| El rendimiento, la ocupación y el costo por kilómetro de un camión | Lo que se paga por la vuelta vacía |
+| El arriendo de bodegas en Santiago y el costo de capital del retail chileno | El arriendo en las otras ciudades, a partir de avisos |
+| [El bloqueo de San Antonio](https://www.df.cl/regiones/valparaiso/camioneros-mantienen-paro-en-san-antonio-y-amenazan-con-bloquear), del 28 de octubre al 6 de noviembre de 2026 | Cuánto se notó en las tiendas |
+
+De los 49 supuestos, 10 tienen fuente pública y 39 son míos. Cada uno muestra en la app su rango y de dónde sale, y están en [`supuestos.json`](caso/supuestos.json).
+
+Lo que el modelo deja fuera: cada tienda se abastece de un solo centro, no hay traslados entre centros y la demanda crece igual en todo Chile. Para decidir de verdad habría que cotizar la bodega y el flete directo a San Vicente, y calibrar el pronóstico con las ventas reales.
 
 ## Correrlo en tu computador
 
-Requiere [uv](https://docs.astral.sh/uv/) y, para la app, [Node.js](https://nodejs.org/) 22.
+Requiere [uv](https://docs.astral.sh/uv/) y [Node.js](https://nodejs.org/) 22.
 
 ```bash
 uv sync
-uv run ventas                       # la primera vez descarga los datos (45 MB); después, unos 8 segundos
-uv run python scripts/datos_web.py  # la copia de los datos para la app
-uv run pytest                       # las pruebas de SQL y de los datos de la app
+uv run python -m mostrador.referencia    # las mejores redes, según el modelo
+uv run python -m mostrador.base          # inventa los dos años de datos
+uv run python -m mostrador.diagnostico   # corre las ocho consultas
+uv run pytest                            # las pruebas
 
 cd interfaz
 npm ci
-npm run dev                         # la app en http://localhost:5173
+npm test                                 # que la app dé lo mismo que Python
+npm run dev                              # la app en http://localhost:5173
 ```
 
-Para las pruebas en el navegador: `VITE_DUCKDB=local npm run build` dentro de `interfaz/` (incluye DuckDB en la página, sin pedirlo a internet), luego `uv run playwright install chromium` y `uv run pytest tests/test_navegador.py`.
+Las pruebas en el navegador necesitan la app construida con DuckDB incluido: `VITE_DUCKDB=local npm run build` dentro de `interfaz/` y `uv run playwright install chromium`.
 
-Cada archivo de [`sql/`](sql/) también se puede correr solo en el CLI de DuckDB, después de crear la vista `crudo`:
+## Las herramientas que siguen
 
-```sql
-CREATE VIEW crudo AS SELECT * FROM 'datos/online_retail_ii.parquet';
-.read sql/00_limpieza.sql
-.read sql/02_abc_productos.sql
-```
+El repo partió como un análisis de ventas con SQL, y eso sigue en el menú «Herramientas»: una [consola](https://vewachholtz-ops.github.io/analisis-ventas-sql/#consola) para escribir consultas, [un análisis de tus propias ventas](https://vewachholtz-ops.github.io/analisis-ventas-sql/#mis-ventas) desde un CSV o Excel que no sale de tu computador, y [el caso británico](docs/caso-britanico.md), con un millón de ventas reales.
 
 ## Estructura
 
 ```
-sql/              # las 8 consultas, numeradas en el orden en que se corren
-resultados/       # una tabla CSV por consulta, la curva ABC y los gráficos de este README
-src/ventas/
-  cargar.py       # descarga el Excel de UCI y lo convierte a Parquet
-  analisis.py     # corre las consultas y genera tablas y gráficos
-scripts/
-  datos_web.py    # la copia de los datos para la app (Arrow comprimido)
-  ventas_ejemplo.py  # las ventas inventadas de una papelería, para probar «Usar mis ventas»
-interfaz/         # la app web (React + DuckDB-WASM), publicada con GitHub Pages
-tests/            # dataset inventado, datos de la app y pruebas en el navegador
+caso/               # tiendas, centros, puertos, productos, distancias y supuestos
+src/mostrador/      # el modelo, la simulación, la base DEMO y el diagnóstico
+sql/caso/           # las ocho consultas; sus resultados, en resultados/caso/
+interfaz/src/caso/  # el mismo modelo en TypeScript, el riesgo y el Excel
+interfaz/src/mapa/  # el Chile en 3D
+scripts/            # arman las distancias y el relieve
+src/ventas/, sql/   # el caso británico
+tests/              # las pruebas
 ```
 
-## Datos
-
-**Online Retail II**, de Daqing Chen. UCI Machine Learning Repository, 2019. <https://doi.org/10.24432/C5CG6D>. Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Transacciones de una tienda online del Reino Unido que vende artículos de regalo, en buena parte a mayoristas, entre el 1 de diciembre de 2009 y el 9 de diciembre de 2011. El Excel no se sube al repo (`uv run ventas` lo descarga); la app incluye una copia de las mismas líneas, sin cambios, en `interfaz/public/datos/`. Detalle de los datos y del código de terceros: [TERCEROS.md](TERCEROS.md).
-
-Licencia MIT.
-
+Los datos, las imágenes y el código de terceros están en [TERCEROS.md](TERCEROS.md). Licencia MIT.
