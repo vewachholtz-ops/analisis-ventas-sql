@@ -64,8 +64,13 @@ pesos corrientes:
   impuesto después de depreciar la inversión en línea recta.
 - **Año 10:** vuelve el inventario. No se cuenta un valor residual.
 
+El mapa cuenta esa mejora en cuatro partes: los camiones a las tiendas, las ventas, llevar la mercadería hasta el centro
+nuevo y mantenerlo (arriendo, equipo, manejo e inventario). También busca por cuánto habría que multiplicar la venta de
+las tiendas que atendería para que el VAN quedara en cero.
+
 El VAN usa una tasa de 10 % nominal. **Los números de un centro ya descuentan la política de stock**: miden lo que agrega
-abrir después de repartir bien el stock, para no cobrarle al centro una mejora que no necesita obras.
+abrir después de repartir bien el stock, para no cobrarle al centro una mejora que no necesita obras. En el mapa, en
+cambio, una ciudad elegida sola se compara con la empresa de hoy: por eso ahí Concepción vale 4.899 y no 4.105.
 
 ## 5. El riesgo
 

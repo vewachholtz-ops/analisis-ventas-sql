@@ -19,7 +19,7 @@ Un caso DEMO de logística, finanzas y estrategia, del puerto al mostrador, sobr
 <a href="https://vewachholtz-ops.github.io/analisis-ventas-sql/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/mapa-oscuro.webp">
-    <img alt="El mapa de Chile en 3D: al probar la mejor red aparece un centro en Concepción, las tiendas del sur quedan más cerca y la frase pasa a decir que crea 4.105 millones de pesos de valor" src="docs/mapa-claro.webp">
+    <img alt="La app pregunta dónde conviene una segunda bodega, sobre un Chile en 3D. En Antofagasta no conviene: casi todo lo que ahorra en camiones se va en llevar la mercadería y mantener otra bodega. En Concepción sí, y junto con repartir mejor el stock ganaría 10.217 millones de pesos" src="docs/mapa-claro.webp">
   </picture>
 </a>
 
@@ -41,7 +41,9 @@ Concepción les gana a las otras 510 redes posibles con nueve ciudades candidata
 
 ## Qué se puede hacer
 
-- **Abrir y cerrar centros en el mapa.** Los camiones cambian de ruta, las barras de cada tienda suben o bajan y la conclusión se vuelve a escribir.
+- **Elegir dónde iría la segunda bodega.** Cada ciudad muestra cuánto ganaría o perdería en diez años. Al tocar una, el mapa cambia y la app responde tres preguntas: para qué serviría, qué deja cada año y si alcanza a pagarse.
+- **Ver qué tendría que pasar para que la respuesta fuera otra.** Antofagasta, por ejemplo, convendría si las tiendas que atiende vendieran un 31 % más.
+- **Combinar ciudades y stock.** Abrir dos bodegas gana menos que abrir solo Concepción, y abrir tres o más siempre resta.
 - **Seguir un contenedor** desde el Pacífico hasta el mostrador de Punta Arenas, con lo que cuesta y demora cada tramo.
 - **Detener San Antonio** 9, 14 o 21 días y ver cuándo llega el hueco a las tiendas.
 - **Mover cualquiera de los 49 supuestos** y ver si la recomendación aguanta.
@@ -92,6 +94,7 @@ El modelo está escrito dos veces, en Python y en TypeScript, y las pruebas exig
 | El modelo de la app | El de Python: 16 redes cifra por cifra y el orden de las mejores de las 512 |
 | La simulación de la app | La de Python, día por día, con San Antonio detenido |
 | Las fórmulas del modelo | Un año simulado: la venta calza en menos de 1 %, los camiones en menos de 5 % y la disponibilidad queda entre 1 y 3 puntos más baja en las fórmulas, que son algo pesimistas |
+| Las explicaciones del mapa | Las partes suman la mejora del año en las nueve ciudades, y con la venta que da vuelta la respuesta el valor es cero |
 | El Excel | LibreOffice lo recalcula desde cero, sin los valores guardados |
 | Las ocho consultas | Dan lo publicado en [`resultados/caso/`](resultados/caso/) en Python y en el navegador |
 | La app | Chromium recorre el mapa, las cinco vistas, la consola y el teléfono |
