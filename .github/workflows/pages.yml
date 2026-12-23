@@ -2,7 +2,7 @@ name: Publicar Mostrador
 on:
   push:
     branches: [main]
-    paths: ['interfaz/**', 'sql/**', 'resultados/**', 'TERCEROS.md', '.github/workflows/pages.yml']
+    paths: ['interfaz/**', 'caso/**', 'sql/**', 'resultados/**', 'TERCEROS.md', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
           cache-dependency-path: interfaz/package-lock.json
       - run: npm ci
         working-directory: interfaz
-      # DuckDB-WASM se baja de jsDelivr al abrir la página; dist/ lleva la app, las consultas y los datos (6 MB)
+      # DuckDB-WASM se baja de jsDelivr al correr la primera consulta; dist/ lleva la app, el mapa y los datos
       - run: npm run build
         working-directory: interfaz
       - uses: actions/upload-pages-artifact@v3

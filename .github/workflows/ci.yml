@@ -6,7 +6,8 @@ on:
 permissions:
   contents: read
 jobs:
-  sql:
+  python:
+    # el modelo, la simulación, la base DEMO y las consultas de los dos casos
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,8 +16,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
-  navegador:
-    # la app web con DuckDB-WASM en Chromium: las 8 consultas dan lo mismo que resultados/
+  app:
+    # la app da lo mismo que Python, LibreOffice da lo mismo que el Excel y Chromium la recorre completa
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +28,8 @@ jobs:
           cache-dependency-path: interfaz/package-lock.json
       - run: npm ci
         working-directory: interfaz
+      - run: npm test
+        working-directory: interfaz
       - run: npm run build
         working-directory: interfaz
         env:
@@ -34,4 +37,5 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
       - run: uv run playwright install --with-deps chromium
-      - run: uv run pytest tests/test_navegador.py
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc
+      - run: uv run pytest tests/test_app.py tests/test_navegador.py tests/test_excel.py

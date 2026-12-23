@@ -1,72 +1,13 @@
-"""La app web en un navegador de verdad: corre las ocho consultas con DuckDB-WASM y cada una da lo mismo que su tabla
-de resultados/; la consola corre SQL escrito a mano y muestra los errores de DuckDB; «Usar mis ventas» lee un CSV y
-un Excel ajenos y arma el informe con ellos.
+"""Las herramientas de SQL en un navegador de verdad: las ocho consultas del caso británico dan con DuckDB-WASM lo
+mismo que sus tablas de resultados/; la consola corre SQL escrito a mano y muestra los errores de DuckDB; «Analizar mis
+ventas» lee un CSV y un Excel ajenos y arma el informe con ellos. Cómo prepararlas: tests/conftest.py."""
 
-Necesita la app construida con DuckDB incluido (sin internet) y Chromium para Playwright:
-
-    cd interfaz && npm ci && VITE_DUCKDB=local npm run build && cd ..
-    uv run playwright install chromium
-    uv run pytest tests/test_navegador.py
-
-Con otro Chromium ya instalado: CHROMIUM=/ruta/al/chrome uv run pytest tests/test_navegador.py
-"""
-
-import functools
-import http.server
-import os
-import threading
 from datetime import datetime
-from pathlib import Path
-from typing import ClassVar
 
 import pytest
 
-DIST = Path(__file__).resolve().parents[1] / "interfaz" / "dist"
-playwright = pytest.importorskip("playwright.sync_api")
-if not (DIST / "index.html").exists() or not any(DIST.glob("assets/duckdb-eh*.wasm")):
-    pytest.skip("falta construir la app con VITE_DUCKDB=local", allow_module_level=True)
 
-
-class _Servidor(http.server.SimpleHTTPRequestHandler):
-    extensions_map: ClassVar[dict[str, str]] = {
-        **http.server.SimpleHTTPRequestHandler.extensions_map,
-        ".wasm": "application/wasm",
-    }
-
-    def log_message(self, *args):
-        pass
-
-
-@pytest.fixture(scope="module")
-def url():
-    servidor = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Servidor, directory=str(DIST)))
-    threading.Thread(target=servidor.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{servidor.server_address[1]}/"
-    servidor.shutdown()
-
-
-@pytest.fixture(scope="module")
-def navegador():
-    with playwright.sync_playwright() as p:
-        try:
-            b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
-        except Exception as e:  # sin Chromium instalado
-            pytest.skip(f"no hay Chromium para Playwright: {e}")
-        yield b
-        b.close()
-
-
-@pytest.fixture
-def pagina(navegador):
-    pg = navegador.new_page(viewport={"width": 1280, "height": 900})
-    errores: list[str] = []
-    pg.on("pageerror", lambda e: errores.append(str(e)))
-    yield pg
-    pg.close()
-    assert not errores
-
-
-def test_las_ocho_consultas_dan_lo_publicado(pagina, url):
+def test_las_ocho_consultas_britanicas_dan_lo_publicado(pagina, url):
     pagina.goto(f"{url}#caso-uci")
     pagina.get_by_role("button", name="Correr las 8 consultas aquí").click()
     pagina.get_by_text("8 de 8 iguales a resultados/").wait_for(timeout=180_000)
@@ -77,6 +18,7 @@ def test_las_ocho_consultas_dan_lo_publicado(pagina, url):
 
 def test_la_consola_corre_sql_y_muestra_errores(pagina, url):
     pagina.goto(f"{url}#consola")
+    pagina.get_by_role("radio", name="Ventas reales del Reino Unido").click()
     pagina.get_by_role("button", name="Ventas por día de la semana").click()
     pagina.get_by_role("button", name="Correr", exact=True).click()
     resultado = pagina.locator("section[aria-label=Resultado]")
@@ -95,9 +37,7 @@ def test_la_consola_corre_sql_y_muestra_errores(pagina, url):
 
 def test_mis_ventas_con_el_csv_de_ejemplo(pagina, url):
     # el CSV de la papelería: punto y coma, fechas dd-mm-aaaa, pesos con punto de miles, devoluciones negativas
-    pagina.goto(url)
-    assert "Chile · CLP · Datos simulados" in pagina.locator("main").inner_text()
-    pagina.get_by_role("link", name="Probar el ejemplo chileno").click()
+    pagina.goto(f"{url}#mis-ventas")
     pagina.get_by_role("button", name="Cargar ejemplo chileno").click()
     pagina.get_by_role("button", name="Analizar mis ventas").click(timeout=180_000)
     pagina.get_by_role("heading", name="Tu informe").wait_for(timeout=180_000)
